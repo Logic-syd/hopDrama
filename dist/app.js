@@ -61,7 +61,7 @@ function drawCats(){
 const isLocal=e=>local.includes(e);
 function notify(msg){const n=$('#notice');n.textContent=msg;n.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>n.style.display='none',2300)}
 // Keep bundled evidence portable across root and project-path deployments.
-const bundled=/^\.\/(?:somad-trek-note\.html|evidence\/sheng-process\/(?:(?:01-oak-acid|02-milk|03-comments|04-article)\.png|notes\.html)|evidence\/design\/sheng-(?:illustrator|reply)\.png|evidence\/pseudo-sue\/message\.png|evidence\/sheng\/notes\.html|evidence\/medisn\/(?:0[1-5]\.png|testimony\.html))$/;
+const bundled=/^\.\/(?:somad-trek-note\.html|evidence\/sheng-process\/(?:(?:01-oak-acid|02-milk|03-comments|04-article)\.png|notes\.html)|evidence\/cbce2025\/(?:booth\.jpg|discussion\.png)|evidence\/design\/sheng-(?:illustrator|reply)\.png|evidence\/pseudo-sue\/message\.png|evidence\/sheng\/notes\.html|evidence\/medisn\/(?:0[1-5]\.png|testimony\.html))$/;
 function sourceURL(url){return bundled.test(url)?new URL(url,document.baseURI).href:url}
 function validURL(url){try{return ['http:','https:'].includes(new URL(url).protocol)}catch{return false}}
 function validDate(s){if(!/^\d{4}(-\d{2}(-\d{2})?)?$/.test(s))return false;
@@ -126,7 +126,7 @@ function evidenceHtml(e,date,kind,who,n){
   const url='evidence/'+encodeURIComponent(base.evidenceDir??'somad')+'/'+encodeURIComponent(file);
   return '<figure><a title="查看大图" href="'+url+'" target="_blank" rel="noopener noreferrer"><img src="'+url+'" alt="'+esc(caption)+'"></a><figcaption>'+esc(caption)+link+'</figcaption></figure>'
  }).join('');
- return '<div class="evidence"><div class="credit">'+esc(group.credit)+' · 点击图片放大</div><div class="photos'+(group.comparison?' comparisons':'')+'">'+pictures+'</div></div>'
+ return '<div class="evidence"><div class="credit">'+esc(group.credit)+' · 点击图片放大</div><div class="photos'+(group.comparison?' comparisons':group.longImage?' long-image':'')+'">'+pictures+'</div></div>'
 }
 function caseView(e){
  const steps=(e.steps||[]).map(([d,kind,who,what,n])=>'<li tabindex="-1"><div class="entry">'+dateTag(d)+'<b>'+esc(kind)+'</b></div><strong>'+esc(who)+'</strong><p>'+esc(what)+'</p>'+sourceLink(e.sources[n],n+1)+evidenceHtml(e,d,kind,who,n)+'</li>').join('');
@@ -271,7 +271,7 @@ function track(event=''){
 }
 async function start(){
  track();
- try{const res=await fetch('events.json?v=process1',{cache:'no-cache'});data=await res.json();if(!data.every(check))throw Error()}catch{$('#rows').textContent='档案加载失败，请刷新页面。';return}
+ try{const res=await fetch('events.json?v=cbce1',{cache:'no-cache'});data=await res.json();if(!data.every(check))throw Error()}catch{$('#rows').textContent='档案加载失败，请刷新页面。';return}
  try{local=JSON.parse(localStorage.getItem(key)||'[]').filter(e=>check(e)&&!data.some(b=>b.id===e.id&&(!e.revision||b.revision===e.revision)))}catch{notify('本机记录不可用')}
  try{
   const items=await InboxUI.request('archive',{signal:AbortSignal.timeout(4500)});
