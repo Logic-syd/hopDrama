@@ -132,6 +132,7 @@ function route(){
  if(!location.hash.startsWith('#event/')){if(dlg.open)dlg.close();return}
  const e=all().find(ent=>ent.id===location.hash.slice(7));
  if(!e){removeHash();notify('没有找到这条档案');return}
+ if(!isLocal(e))track(e.id);
  if(cases!==isCase(e))switchView(isCase(e));
  const refs=new Set((e.steps||[]).map(s=>s[4]));
  const remaining=e.sources.filter((s,i)=>!refs.has(i));
@@ -160,7 +161,7 @@ $('#brands').onclick=()=>{
  $$('.index button').forEach((b,i)=>b.onclick=()=>setBrand(names[i][0]))
 };
 $('#about').onclick=()=>{
- show('<h2 id="modalTitle">关于酒花档案</h2><p>把散落在声明、报道和判决里的精酿圈争议按时间串起来。首页日期取争议起始时间，时间线里也收录更早的背景。插画只用来区分主题。</p><h3>如何读档案</h3><p>每条进展都标出信息来源。公开指控代表提出者的说法，「已有回应」只表示记录了回应。结果以列出的公开材料为限，未必覆盖最新进展。</p><h3>如何补充</h3><p>点「我要投稿」或在公开档案中点「补充进展」，提交给站长审核。选择本机编辑器则仅保存在当前浏览器。请在清除浏览器数据前导出备份。公开分享前请隐去无关个人信息。</p><div class="actions"><button id="goManage" class="secondary">管理本机记录</button></div>');
+ show('<h2 id="modalTitle">关于酒花档案</h2><p>把散落在声明、报道和判决里的精酿圈争议按时间串起来。首页日期取争议起始时间，时间线里也收录更早的背景。插画只用来区分主题。</p><h3>如何读档案</h3><p>每条进展都标出信息来源。公开指控代表提出者的说法，「已有回应」只表示记录了回应。结果以列出的公开材料为限，未必覆盖最新进展。</p><h3>访问统计</h3><p>本站统计页面加载和公开档案打开次数，使用每日更换的随机标识估算访客数。启用浏览器的「请勿跟踪」或全球隐私控制可退出统计。</p><h3>如何补充</h3><p>点「我要投稿」或在公开档案中点「补充进展」，提交给站长审核。选择本机编辑器则仅保存在当前浏览器。请在清除浏览器数据前导出备份。公开分享前请隐去无关个人信息。</p><div class="actions"><button id="goManage" class="secondary">管理本机记录</button></div>');
  $('#goManage').onclick=manage
 };
 function save(list){try{localStorage.setItem(key,JSON.stringify(list));local=list;return true}catch{alert('本机储存空间不足或浏览器禁用了本地存储，记录未保存。');return false}}
@@ -249,7 +250,23 @@ function reviewImport(rows){
  $('#apply').onclick=()=>apply($$('.conflict input').flatMap((box,i)=>box.checked?[conflicts[i][1]]:[]))
 }
 $('#manage').onclick=manage;
+function track(event=''){
+ if(navigator.doNotTrack==='1'||navigator.globalPrivacyControl)return;
+ let visitor=null;
+ if(!event){
+  try{
+   const key='hop-visit',day=Math.floor((Date.now()+8*3600000)/86400000);
+   const saved=JSON.parse(localStorage.getItem(key));
+   const token=saved?.day===day?saved.token:crypto.randomUUID();
+   localStorage.setItem(key,JSON.stringify({day,token}));
+   visitor=token;
+  }catch{}
+ }
+ fetch('./api/traffic',{method:'POST',body:JSON.stringify({event,visitor}),
+  credentials:'omit',referrerPolicy:'no-referrer',keepalive:true}).catch(()=>{});
+}
 async function start(){
+ track();
  try{const res=await fetch('events.json?v=inbox1',{cache:'no-cache'});data=await res.json();if(!data.every(check))throw Error()}catch{$('#rows').textContent='档案加载失败，请刷新页面。';return}
  try{local=JSON.parse(localStorage.getItem(key)||'[]').filter(e=>check(e)&&!data.some(b=>b.id===e.id&&(!e.revision||b.revision===e.revision)))}catch{notify('本机记录不可用')}
  try{

@@ -226,3 +226,8 @@ dialog{width:min(650px,94vw)}
 .review .moderation input{width:20px;height:20px;vertical-align:middle;accent-color:var(--ink)}
 .review #feedback{margin-top:14px;color:#92400c}
 footer.wrap{flex-wrap:wrap}
+#report table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin:16px 0}
+#report th,#report td{text-align:right;padding:6px 3px;border-bottom:1px solid var(--line);font-size:.9rem}
+#report :is(th,td):first-child{text-align:left}
+#report tbody tr:first-child{background:#ffead7;font-weight:700}
+#report ol{padding-left:1.6em}

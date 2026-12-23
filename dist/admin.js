@@ -61,7 +61,7 @@ async function refresh(){
   targets=await (await fetch('events.json',{cache:'no-cache'})).json();
   InboxUI.merge(targets,items.filter(i=>i.live));
   $('#login').hidden=true;$('#queue').hidden=false;
-  $('#feedback').textContent='';showList();
+  $('#feedback').textContent='';showList();if($('#traffic').open)report();
  }catch(error){$('#feedback').textContent=error.message}
 }
 $('#login').onsubmit=ev=>{ev.preventDefault();password=$('#login input').value;$('#login').reset();refresh()};
@@ -69,3 +69,27 @@ $('#logout').onclick=()=>location.reload();
 $('#refresh').onclick=refresh;
 $('#pending').onclick=()=>{live=false;showList()};
 $('#live').onclick=()=>{live=true;showList()};
+
+async function report(){
+ const panel=$('#report');
+ panel.textContent='统计读取中…';
+ try{
+  const {days,events}=await InboxUI.request('admin/traffic',{headers:headers()});
+  const titles=new Map(targets.map(e=>[e.id,e.title]));
+  panel.innerHTML='<table><thead><tr><th>日期</th><th>访问量</th><th>访客数</th><th>打开详情</th></tr></thead><tbody></tbody></table><h3>近 7 天热门事件</h3><ol></ol>';
+  days.forEach(({date,views,visitors,opens},i)=>{
+   const row=panel.querySelector('tbody').insertRow();
+   for(const value of [i?date.slice(5):'今天',views,visitors,opens])row.insertCell().textContent=value;
+  });
+  const list=panel.querySelector('ol');
+  for(const [id,count] of events){
+   if(!titles.has(id))continue;
+   const li=document.createElement('li');
+   li.textContent=titles.get(id)+' · '+count+' 次';
+   list.append(li);
+   if(list.children.length===5)break;
+  }
+  if(!list.children.length)list.textContent='暂无公开事件浏览记录';
+ }catch(error){panel.textContent=error.message}
+}
+$('#traffic').ontoggle=()=>{if($('#traffic').open)report()};

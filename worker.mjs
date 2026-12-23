@@ -7,6 +7,8 @@ function requireThat(ok,message='材料格式有误，请检查后再试。',sta
   if(!ok) throw json({error:message},status);
 }
 const statuses=['待回应','已有回应','已和解','已有判决','观点交锋'];
+const publicIds=new Set(events.map(e=>e.id));
+const dayNumber=()=>Math.floor((Date.now()+8*3600000)/86400000);
 const baseIds=new Set(events.filter(e=>e.type==='圈内争议').map(e=>e.id));
 
 function entry(form){
@@ -40,6 +42,7 @@ export default {
       if(request.method==='POST'){
         requireThat(request.headers.get('Origin')===new URL(request.url).origin,'请从本站提交。',403);
         const length=Number(request.headers.get('content-length'));
+        if(path==='/api/traffic')requireThat(length>0 && length<=200,undefined,413);
         requireThat(length>0 && length<=1600000,'投稿过大，请减少图片。',413);
       }
       return await env.INBOX.getByName('archive').fetch(request);
@@ -56,6 +59,48 @@ export class Inbox extends DurableObject {
     this.sql.exec('CREATE TABLE IF NOT EXISTS notes(id TEXT PRIMARY KEY, created INTEGER, draft TEXT, published TEXT, count INTEGER)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS photos(id TEXT, idx INTEGER, bytes BLOB, PRIMARY KEY(id,idx))');
     this.sql.exec('CREATE TABLE IF NOT EXISTS limits(key TEXT PRIMARY KEY, expires INTEGER, hits INTEGER)');
+    this.sql.exec('CREATE INDEX IF NOT EXISTS limits_expiry ON limits(expires)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS traffic(day INTEGER, event TEXT, hits INTEGER, PRIMARY KEY(day,event))');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS visitors(day INTEGER, token TEXT, PRIMARY KEY(day,token))');
+  }
+  async record(req){
+    await this.limit(req,'traffic',360);
+    const payload=await req.json().catch(()=>null);
+    const {event,visitor}=payload||{};
+    const day=dayNumber();
+    if(event===''){
+      requireThat(visitor===null || (typeof visitor==='string' && /^[a-f0-9-]{36}$/.test(visitor)));
+    }else if(!publicIds.has(event)){
+      requireThat(typeof event==='string' && event.startsWith('reader-'));
+      const note=this.row('SELECT published FROM notes WHERE id=?',event.slice(7));
+      requireThat(note?.published && !JSON.parse(note.published).target);
+    }
+    const hit=key=>this.sql.exec('INSERT INTO traffic VALUES(?,?,1) ON CONFLICT(day,event) DO UPDATE SET hits=hits+1',day,key);
+    if(this.lastDay!==day){
+      this.sql.exec('DELETE FROM visitors WHERE day<?',day);
+      this.sql.exec('DELETE FROM traffic WHERE day<?',day-29);
+      this.lastDay=day;
+    }
+    if(!event && visitor && this.sql.exec('INSERT OR IGNORE INTO visitors VALUES(?,?)',day,visitor).rowsWritten)hit('@uv');
+    hit(event);
+    return new Response(null,{status:204,headers});
+  }
+  stats(){
+    const today=dayNumber();
+    const days=Array.from({length:7},(_,i)=>({
+      date:new Date((today-i)*86400000).toISOString().slice(0,10),views:0,visitors:0,opens:0
+    }));
+    const totals=new Map();
+    for(const {day,event,hits} of this.sql.exec('SELECT * FROM traffic WHERE day BETWEEN ? AND ?',today-6,today)){
+      const row=days[today-day];
+      if(!event)row.views=hits;
+      else if(event==='@uv')row.visitors=hits;
+      else{
+        row.opens+=hits;
+        totals.set(event,(totals.get(event)||0)+hits);
+      }
+    }
+    return json({days,events:[...totals].sort((a,b)=>b[1]-a[1])});
   }
   row(query,...args){ return this.sql.exec(query,...args).toArray()[0]; }
   async limit(request,scope,max){
@@ -84,6 +129,8 @@ export class Inbox extends DurableObject {
     const {pathname:path}=new URL(req.url);
     const get=req.method==='GET';
     if(path.startsWith('/api/admin/')) await this.admin(req);
+    if(get && path==='/api/admin/traffic')return this.stats();
+    if(req.method==='POST' && path==='/api/traffic')return this.record(req);
     if(get && path==='/api/archive'){
       const rows=this.sql.exec('SELECT published FROM notes WHERE published IS NOT NULL ORDER BY created').toArray();
       return json(rows.map(r=>JSON.parse(r.published)));
