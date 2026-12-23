@@ -4,7 +4,10 @@ let password='',live=false,items=[],targets=[];
 const headers=()=>({Authorization:'Bearer '+encodeURIComponent(password)});
 function showList(){
  const selected=items.filter(item=>item.live===live);
- $('#pending').textContent='待审核 · '+items.filter(i=>!i.live).length;
+ const pending=items.filter(i=>!i.live).length;
+ $('#badge').hidden=!pending;
+ $('#badge').textContent=pending;
+ $('#pending').textContent='待审核 · '+pending;
  $('#live').textContent='已发布 · '+items.filter(i=>i.live).length;
  $('#pending').className=live?'secondary':'primary';
  $('#live').className=live?'primary':'secondary';
@@ -60,13 +63,27 @@ async function refresh(){
   items=await InboxUI.request('admin/notes',{headers:headers()});
   targets=await (await fetch('events.json',{cache:'no-cache'})).json();
   InboxUI.merge(targets,items.filter(i=>i.live));
-  $('#login').hidden=true;$('#queue').hidden=false;
-  $('#feedback').textContent='';showList();if($('#traffic').open)report();
+  const first=$('#queue').hidden;
+  $('#login').hidden=true;$('#queue').hidden=false;$('#logout').hidden=false;
+  $('#feedback').textContent='';showList();if(first)report();
  }catch(error){$('#feedback').textContent=error.message}
 }
 $('#login').onsubmit=ev=>{ev.preventDefault();password=$('#login input').value;$('#login').reset();refresh()};
 $('#logout').onclick=()=>location.reload();
-$('#refresh').onclick=refresh;
+$('#refresh').onclick=()=>$('#traffic').hidden?refresh():report();
+for(const button of document.querySelectorAll('.desk-menu button')){
+ button.onclick=()=>{
+  if(button.hasAttribute('aria-current'))return;
+  $('.desk-menu [aria-current]').removeAttribute('aria-current');
+  button.setAttribute('aria-current','page');
+  const panel=document.getElementById(button.getAttribute('aria-controls'));
+  $('#traffic').hidden=panel!==$('#traffic');
+  $('#submissions').hidden=panel!==$('#submissions');
+  $('#page-title').textContent=panel.getAttribute('aria-label');
+  $('#feedback').textContent='';
+  if(panel===$('#traffic'))report();
+ };
+}
 $('#pending').onclick=()=>{live=false;showList()};
 $('#live').onclick=()=>{live=true;showList()};
 
@@ -76,7 +93,14 @@ async function report(){
  try{
   const {days,events}=await InboxUI.request('admin/traffic',{headers:headers()});
   const titles=new Map(targets.map(e=>[e.id,e.title]));
-  panel.innerHTML='<table><thead><tr><th>日期</th><th>访问量</th><th>访客数</th><th>打开详情</th></tr></thead><tbody></tbody></table><h3>近 7 天热门事件</h3><ol></ol>';
+  panel.innerHTML='<div class="desk-today"></div><h2>近 7 天流量</h2><table><thead><tr><th>日期</th><th>访问量</th><th>访客数</th><th>打开详情</th></tr></thead><tbody></tbody></table><h2>近 7 天热门事件</h2><ol></ol>';
+  for(const [label,key] of [['今日访问量','views'],['今日访客','visitors'],['详情打开','opens']]){
+   const stat=document.createElement('div');
+   const value=document.createElement('strong');
+   value.textContent=days[0][key].toLocaleString('zh-CN');
+   stat.append(label,value);
+   panel.querySelector('.desk-today').append(stat);
+  }
   days.forEach(({date,views,visitors,opens},i)=>{
    const row=panel.querySelector('tbody').insertRow();
    for(const value of [i?date.slice(5):'今天',views,visitors,opens])row.insertCell().textContent=value;
@@ -92,4 +116,3 @@ async function report(){
   if(!list.children.length)list.textContent='暂无公开事件浏览记录';
  }catch(error){panel.textContent=error.message}
 }
-$('#traffic').ontoggle=()=>{if($('#traffic').open)report()};

@@ -2,22 +2,43 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
-<title>投稿审核 · 酒花档案</title>
-<link rel="stylesheet" href="main.css?v=zui1">
-<script defer src="inbox.js?v=zui1"></script><script defer src="admin.js?v=traffic1"></script>
+<title>站长后台 · 酒花档案</title>
+<link rel="icon" href="hop.svg">
+<link rel="stylesheet" href="main.css?v=desk1">
+<script defer src="inbox.js?v=zui1"></script><script defer src="admin.js?v=desk1"></script>
 </head><body>
-<main class="review">
-<a class="link" href="./">← 酒花档案</a>
-<h1>投稿审核</h1>
-<form id="login"><label>管理员密码<input type="password" required autocomplete="current-password"></label>
-<button class="primary">进入投稿箱</button></form>
+<main class="review dashboard">
+<div class="desk-top">
+ <a class="logo" href="./" aria-label="返回酒花档案首页"><img src="hop.svg" width="36" height="36" alt="">酒花档案</a>
+ <button class="link" id="logout" hidden>退出登录</button>
+</div>
+<form id="login">
+ <h1>站长后台</h1>
+ <label>管理员密码<input type="password" required autocomplete="current-password"></label>
+ <button class="primary">进入后台</button>
+</form>
 <p id="feedback" role="status"></p>
-<section id="queue" hidden>
-<details id="traffic">
-<summary>流量统计</summary>
-<div id="report" aria-live="polite"></div>
-<p class="hint">北京时间 · 今日含截至刷新时的数据。访问量按首页加载计，访客按浏览器每日去重，禁用存储的访问仅计入访问量。打开详情单独计数。上线前无记录的日期显示为 0。</p>
-</details>
-<div class="actions"><button class="primary" id="pending">待审核</button><button class="secondary" id="live">已发布</button><button class="link" id="refresh">刷新</button><button class="link" id="logout">退出</button></div>
-<div id="list"></div></section>
+<div id="queue" hidden>
+ <nav class="desk-menu" aria-label="后台菜单">
+  <button aria-controls="traffic" aria-current="page">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M8 16v-5m5 5V5m5 11V8"/></svg>
+   流量统计
+  </button>
+  <button aria-controls="submissions">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12l3-8h12l3 8v8H3zM3 12h5l2 3h4l2-3h5"/></svg>
+   投稿审核 <span id="badge" hidden></span>
+  </button>
+ </nav>
+ <div class="desk-body">
+  <div class="desk-heading"><h1 id="page-title">流量统计</h1><button class="link" id="refresh">刷新</button></div>
+  <section id="traffic" aria-label="流量统计">
+   <div id="report" aria-live="polite"></div>
+   <p class="hint">按北京时间统计，今日数据截至刷新时。访问量按首页加载计，访客按浏览器每日去重，详情打开次数单独统计。禁用存储的访问不计入访客数，未采集的日期显示为 0。</p>
+  </section>
+  <section id="submissions" aria-label="投稿审核" hidden>
+   <div class="actions"><button class="primary" id="pending">待审核</button><button class="secondary" id="live">已发布</button></div>
+   <div id="list"></div>
+  </section>
+ </div>
+</div>
 </main></body></html>

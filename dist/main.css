@@ -235,3 +235,46 @@ footer.wrap{flex-wrap:wrap}
 .comparisons figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px}
 .photos.long-image img{max-height:none}
 .reminder + .outcome{background:#f2efe7;border-color:var(--line)}
+
+/* 站长后台 */
+.dashboard{width:min(92%,1080px);margin-top:24px}
+.desk-top,.desk-heading{display:flex;align-items:center;justify-content:space-between}
+.desk-top{padding-bottom:20px;border-bottom:2px solid var(--ink)}
+.dashboard #login{max-width:380px;margin:6vh auto 0}
+.dashboard #feedback{text-align:center}
+.dashboard #feedback:empty{margin:0}
+#queue[hidden]{display:none}
+#queue{display:grid;grid-template-columns:210px minmax(0,1fr);gap:clamp(24px,4vw,60px);margin-top:32px}
+.desk-menu{position:sticky;top:24px;height:auto;margin:0;order:0;align-self:start;display:grid;gap:12px}
+.desk-menu button{height:48px;justify-content:flex-start;padding:0 14px;gap:10px;border:2px solid transparent;border-radius:9px;font-weight:650}
+.desk-menu svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.desk-menu button:hover{background:#ffead7}
+.desk-menu [aria-current]{background:var(--orange);color:var(--ink);border-color:var(--ink);box-shadow:2px 2px var(--ink)}
+#badge{margin-left:auto;background:var(--ink);color:var(--paper);font-size:.8rem;border-radius:15px;padding:1px 7px}
+.desk-heading{margin-bottom:20px}
+.desk-heading h1{margin:0}
+.desk-heading button,.desk-top button{min-height:44px}
+.desk-today{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:12px;background:#fffef9;padding:18px 0;color:var(--muted);font-size:.9rem}
+.desk-today div{padding:0 10%}
+.desk-today div+div{border-left:1px solid var(--line)}
+.desk-today strong{display:block;color:var(--ink);font:700 clamp(1.3rem,3vw,2rem)/1.4 monospace;margin-top:3px}
+#report h2{font-size:1.1rem;margin:26px 0 10px}
+#report table{margin-top:0}
+#report td,#report th{padding:8px 12px}
+#report ol{margin:0 0 22px}
+#report li{padding:5px 0}
+#report li::marker{font-weight:bold;color:#a53e00}
+#traffic .hint{color:var(--muted);border-top:1px solid var(--line);padding-top:14px}
+@media(max-width:720px){
+ .dashboard{margin-top:15px}
+ .desk-top{padding-bottom:12px}
+ #queue{grid-template-columns:minmax(0,1fr);gap:24px;margin-top:18px}
+ .desk-menu{position:static;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .desk-menu button{justify-content:center;gap:6px;padding:0 4px;font-size:.94rem}
+ #badge{margin:0}
+ .desk-heading h1{font-size:1.65rem}
+ .desk-heading{margin-bottom:12px}
+ .desk-today{font-size:.8rem;padding:12px 0}
+ .desk-today div{padding:0 4px;text-align:center}
+ #report td,#report th{padding:8px 4px}
+}
