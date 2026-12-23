@@ -83,7 +83,7 @@ function setBrand(s){dismiss();filtersOff();brand=s;render();$('.tools').scrollI
 function render(){
  drawCats();
  const kw=simplify(query.value.trim());
- const items=section().filter(e=>(!onlyLocal||isLocal(e))&&(!brand||e.brands.includes(brand))&&(type==='全部'||(cases?statusOf(e):e.type)===type)&&(!kw||simplify([e.date,e.type,e.place,e.title,e.summary,e.detail,e.reminder,e.topic,e.status,...(e.steps||[]).flatMap(step=>step.slice(0,4)),...e.sources.map(src=>src[0]),...e.brands].join(' ')).includes(kw))).sort((a,b)=>Number(pinned(b))-Number(pinned(a))||Number(b.date===undated)-Number(a.date===undated)||(asc?1:-1)*a.date.localeCompare(b.date));
+ const items=section().filter(e=>(!onlyLocal||isLocal(e))&&(!brand||e.brands.includes(brand))&&(type==='全部'||(cases?statusOf(e):e.type)===type)&&(!kw||simplify([e.date,e.type,e.place,e.title,e.summary,e.detail,e.reminder,e.sourceNote?.title,e.sourceNote?.text,e.topic,e.status,...(e.steps||[]).flatMap(step=>step.slice(0,4)),...e.sources.map(src=>src[0]),...e.brands].join(' ')).includes(kw))).sort((a,b)=>Number(pinned(b))-Number(pinned(a))||Number(b.date===undated)-Number(a.date===undated)||(asc?1:-1)*a.date.localeCompare(b.date));
  const years=[...new Set(items.map(yearOf))];
  if(!years.includes(year))year='';
  const visible=items.filter(e=>!year||yearOf(e)===year);
@@ -140,10 +140,14 @@ function route(){
  if(!isLocal(e))track(e.id);
  if(cases!==isCase(e))switchView(isCase(e));
  const refs=new Set((e.steps||[]).map(s=>s[4]));
+ const note=e.sourceNote;
+ const noteIndex=e.sources.findIndex(src=>src[1]===note?.url);
+ if(noteIndex>=0)refs.add(noteIndex);
  const remaining=e.sources.filter((s,i)=>!refs.has(i));
  const share='<button id="copy" class="secondary"><i>'+icon('link')+'</i>复制事件链接</button>';
  show(meta(e)+'<h2 id="modalTitle">'+esc(e.title)+'</h2><p>'+esc(e.summary)+'</p>'+
  (isCase(e)?caseView(e):'<p>'+esc(e.detail)+'</p>')+
+ (noteIndex>=0?'<section class="outcome"><b>'+esc(note.title)+'</b><p>'+esc(note.text)+'</p>'+sourceLink(e.sources[noteIndex],noteIndex+1)+'</section>':'')+
  (remaining.length?'<h3>资料来源</h3>'+remaining.map(src=>sourceLink(src,e.sources.indexOf(src)+1)).join(''):'')+
  (e.brands.length?'<h3>'+(isCase(e)?'相关方':'相关厂牌')+'</h3><div class="sub">'+e.brands.map(b=>'<button>'+esc(b)+'</button>').join('')+'</div>':'')+
  '<div class="actions">'+(isLocal(e)?'<button id="edit" class="primary">编辑记录</button><button id="delete" class="secondary">'+(isBase(e)?'恢复原版':'删除')+'</button><span class="hint">改动仅存本机</span>':share)+'</div>');
@@ -272,7 +276,7 @@ function track(event=''){
 }
 async function start(){
  track();
- try{const res=await fetch('events.json?v=zui1',{cache:'no-cache'});data=await res.json();if(!data.every(check))throw Error()}catch{$('#rows').textContent='档案加载失败，请刷新页面。';return}
+ try{const res=await fetch('events.json?v=zui2',{cache:'no-cache'});data=await res.json();if(!data.every(check))throw Error()}catch{$('#rows').textContent='档案加载失败，请刷新页面。';return}
  try{local=JSON.parse(localStorage.getItem(key)||'[]').filter(e=>check(e)&&!data.some(b=>b.id===e.id&&(!e.revision||b.revision===e.revision)))}catch{notify('本机记录不可用')}
  try{
   const items=await InboxUI.request('archive',{signal:AbortSignal.timeout(4500)});
@@ -369,6 +373,7 @@ function caseEditor(e,append=false){
  for(const src of obj.sources)if(!src[0])src[0]=new URL(sourceURL(src[1])).hostname;
  obj.sources.push(...extras.filter(x=>!obj.sources.some(y=>x[1]===y[1])));
  obj.type='圈内争议';obj.id=e?.id||'note-'+crypto.randomUUID();obj.revision=crypto.randomUUID();obj.art=e?.art??5;
+ if(e?.sourceNote)obj.sourceNote=e.sourceNote;
  if(e?.reminder)obj.reminder=e.reminder;
  if(e?.evidence)obj.evidence=e.evidence;
  if(e?.evidenceDir)obj.evidenceDir=e.evidenceDir;

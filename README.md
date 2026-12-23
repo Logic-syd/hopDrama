@@ -23,7 +23,7 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
 | 文件 | 用途 |
 | --- | --- |
 | dist/index.html、dist/main.css、dist/app.js | 页面、样式、交互和本机存储 |
-| dist/events.json | 17 份争议档案、75 条进展，另有 17 条行业事件 |
+| dist/events.json | 17 份争议档案、74 条进展，另有 17 条行业事件 |
 | dist/evidence/somad/ | 半颠两份档案的 12 张公开配图（含 1 张局部放大），按日期和节点类型对应时间线 |
 | dist/evidence/medisn/ | 成都药厂的 5 张脱敏截图、争议起因说明与评论作者陈述摘要 |
 | dist/evidence/sheng-process/ | 山乘工艺争议的四张脱敏截图与时间说明 |
