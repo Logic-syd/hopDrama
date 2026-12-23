@@ -112,7 +112,7 @@ function evidenceHtml(e,date,kind,who){
  const group=base.evidence.find(g=>g.date===date&&g.kind===kind);
  if(!group)return '';
  const pictures=group.images.map(([file,caption])=>{
-  const url='evidence/somad/'+encodeURIComponent(file);
+  const url='evidence/'+encodeURIComponent(base.evidenceDir??'somad')+'/'+encodeURIComponent(file);
   return '<figure><a title="查看大图" href="'+url+'" target="_blank" rel="noopener noreferrer"><img src="'+url+'" alt="'+esc(caption)+'"></a><figcaption>'+esc(caption)+'</figcaption></figure>'
  }).join('');
  return '<div class="evidence"><div class="credit">'+esc(group.credit)+' · 点击图片放大</div><div class="photos">'+pictures+'</div></div>'
@@ -243,7 +243,7 @@ function reviewImport(rows){
 }
 $('#manage').onclick=manage;
 async function start(){
- try{const res=await fetch('events.json?v=photos2',{cache:'no-cache'});data=await res.json();if(!data.every(check))throw Error()}catch{$('#rows').textContent='档案加载失败，请刷新页面。';return}
+ try{const res=await fetch('events.json?v=medisn1',{cache:'no-cache'});data=await res.json();if(!data.every(check))throw Error()}catch{$('#rows').textContent='档案加载失败，请刷新页面。';return}
  try{local=JSON.parse(localStorage.getItem(key)||'[]').filter(e=>check(e)&&!data.some(b=>b.id===e.id&&(!e.revision||b.revision===e.revision)))}catch{notify('本机记录不可用')}
  render();route()
 }
