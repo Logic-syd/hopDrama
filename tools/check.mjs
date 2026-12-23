@@ -14,7 +14,7 @@ function date(v) {
   return Number.isFinite(Date.parse(full))&&new Date(full).toISOString().slice(0,10)===full;
 }
 function url(v){
-  if(/^\.\/(?:somad-trek-note\.html|evidence\/design\/sheng-(?:illustrator|reply)\.png|evidence\/pseudo-sue\/message\.png|evidence\/sheng\/notes\.html|evidence\/medisn\/(?:0[1-5]\.png|testimony\.html))$/.test(v)){
+  if(/^\.\/(?:somad-trek-note\.html|evidence\/sheng-process\/(?:(?:01-oak-acid|02-milk|03-comments|04-article)\.png|notes\.html)|evidence\/design\/sheng-(?:illustrator|reply)\.png|evidence\/pseudo-sue\/message\.png|evidence\/sheng\/notes\.html|evidence\/medisn\/(?:0[1-5]\.png|testimony\.html))$/.test(v)){
     return readFileSync(new URL('../dist/'+v,import.meta.url)).length>0
   }
   try{return text(v)&&['https:','http:'].includes(new URL(v).protocol)}catch{return false}

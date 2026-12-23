@@ -61,7 +61,7 @@ function drawCats(){
 const isLocal=e=>local.includes(e);
 function notify(msg){const n=$('#notice');n.textContent=msg;n.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>n.style.display='none',2300)}
 // Keep bundled evidence portable across root and project-path deployments.
-const bundled=/^\.\/(?:somad-trek-note\.html|evidence\/design\/sheng-(?:illustrator|reply)\.png|evidence\/pseudo-sue\/message\.png|evidence\/sheng\/notes\.html|evidence\/medisn\/(?:0[1-5]\.png|testimony\.html))$/;
+const bundled=/^\.\/(?:somad-trek-note\.html|evidence\/sheng-process\/(?:(?:01-oak-acid|02-milk|03-comments|04-article)\.png|notes\.html)|evidence\/design\/sheng-(?:illustrator|reply)\.png|evidence\/pseudo-sue\/message\.png|evidence\/sheng\/notes\.html|evidence\/medisn\/(?:0[1-5]\.png|testimony\.html))$/;
 function sourceURL(url){return bundled.test(url)?new URL(url,document.baseURI).href:url}
 function validURL(url){try{return ['http:','https:'].includes(new URL(url).protocol)}catch{return false}}
 function validDate(s){if(!/^\d{4}(-\d{2}(-\d{2})?)?$/.test(s))return false;
@@ -119,7 +119,7 @@ function evidenceHtml(e,date,kind,who,n){
  const reader=base?.readerPhotos?.find(group=>group.index===n&&base.sources[n]?.[1]===e.sources[n]?.[1]);
  if(reader)return '<div class="evidence"><div class="credit">读者供图 · 点击图片放大</div><div class="photos">'+reader.photos.map(url=>'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer"><img src="'+esc(url)+'" alt="读者供图"></a>').join('')+'</div></div>';
  if(!base?.evidence||!base.steps.some(s=>s[0]===date&&s[1]===kind&&s[2]===who))return '';
- const group=base.evidence.find(g=>g.date===date&&g.kind===kind);
+ const group=base.evidence.find(g=>g.date===date&&g.kind===kind&&(!g.who||g.who===who));
  if(!group)return '';
  const pictures=group.images.map(([file,caption,index])=>{
   const link=Number.isInteger(index)?'<a class="link" href="'+esc(sourceURL(base.sources[index][1]))+'" target="_blank" rel="noopener noreferrer">查看图鉴 ↗</a>':'';
@@ -271,7 +271,7 @@ function track(event=''){
 }
 async function start(){
  track();
- try{const res=await fetch('events.json?v=design2',{cache:'no-cache'});data=await res.json();if(!data.every(check))throw Error()}catch{$('#rows').textContent='档案加载失败，请刷新页面。';return}
+ try{const res=await fetch('events.json?v=process1',{cache:'no-cache'});data=await res.json();if(!data.every(check))throw Error()}catch{$('#rows').textContent='档案加载失败，请刷新页面。';return}
  try{local=JSON.parse(localStorage.getItem(key)||'[]').filter(e=>check(e)&&!data.some(b=>b.id===e.id&&(!e.revision||b.revision===e.revision)))}catch{notify('本机记录不可用')}
  try{
   const items=await InboxUI.request('archive',{signal:AbortSignal.timeout(4500)});
