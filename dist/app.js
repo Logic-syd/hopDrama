@@ -42,7 +42,7 @@ function switchView(flag,clear=true){
  $('.hero img').alt=flag?'手拿放大镜和档案的啤酒杯':'举着酒花旗的啤酒杯';
  $('aside h2').lastChild.textContent=flag?'起始年份':'年份索引';
  $('#brands').textContent=flag?'相关方索引':'厂牌索引';
- $('#add').innerHTML='<i>'+icon('plus')+'</i>'+(flag?'记录争议':'记一笔');
+ $('#add').innerHTML='<i>'+icon('plus')+'</i>'+(flag?'我要投稿':'记一笔');
  document.title='酒花档案 · '+(flag?'中国精酿争议录':'中国精酿大事记');
  if(clear)reset()
 }
@@ -111,8 +111,10 @@ function sourceLink([name,url],number){
  url=sourceURL(url);
  return '<a class="source" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer"><i>'+icon('link')+'</i><span><u>['+number+'] '+esc(name)+'</u><small>'+esc(new URL(url).hostname)+' ↗</small></span></a>'
 }
-function evidenceHtml(e,date,kind,who){
+function evidenceHtml(e,date,kind,who,n){
  const base=data.find(item=>item.id===e.id);
+ const reader=base?.readerPhotos?.find(group=>group.index===n&&base.sources[n]?.[1]===e.sources[n]?.[1]);
+ if(reader)return '<div class="evidence"><div class="credit">读者供图 · 点击图片放大</div><div class="photos">'+reader.photos.map(url=>'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer"><img src="'+esc(url)+'" alt="读者供图"></a>').join('')+'</div></div>';
  if(!base?.evidence||!base.steps.some(s=>s[0]===date&&s[1]===kind&&s[2]===who))return '';
  const group=base.evidence.find(g=>g.date===date&&g.kind===kind);
  if(!group)return '';
@@ -123,7 +125,7 @@ function evidenceHtml(e,date,kind,who){
  return '<div class="evidence"><div class="credit">'+esc(group.credit)+' · 点击图片放大</div><div class="photos">'+pictures+'</div></div>'
 }
 function caseView(e){
- const steps=(e.steps||[]).map(([d,kind,who,what,n])=>'<li tabindex="-1"><div class="entry"><time datetime="'+d+'">'+d.replaceAll('-','.')+'</time><b>'+esc(kind)+'</b></div><strong>'+esc(who)+'</strong><p>'+esc(what)+'</p>'+sourceLink(e.sources[n],n+1)+evidenceHtml(e,d,kind,who)+'</li>').join('');
+ const steps=(e.steps||[]).map(([d,kind,who,what,n])=>'<li tabindex="-1"><div class="entry"><time datetime="'+d+'">'+d.replaceAll('-','.')+'</time><b>'+esc(kind)+'</b></div><strong>'+esc(who)+'</strong><p>'+esc(what)+'</p>'+sourceLink(e.sources[n],n+1)+evidenceHtml(e,d,kind,who,n)+'</li>').join('');
  return '<section class="outcome"><b>'+(e.status==='观点交锋'?'分歧在哪':'目前记录到的结果')+'</b><p>'+esc(e.detail||e.summary)+'</p>'+(steps?'<button class="link" id="latest">查看最后一条进展 · '+e.steps.at(-1)[0].replaceAll('-','.')+' ↓</button>':'')+'</section><div class="caseTitle"><h3>事件时间线</h3><button class="link" id="append">补充进展</button></div>'+(steps?'<ol class="steps">'+steps+'</ol>':'')
 }
 function route(){
@@ -143,7 +145,7 @@ function route(){
   const last=$('.steps li:last-child');
   last.focus({preventScroll:true});last.scrollIntoView({block:'start'})
  };
- if($('#append'))$('#append').onclick=()=>caseEditor(e,true);
+ if($('#append'))$('#append').onclick=()=>isBase(e)?InboxUI.compose(data,e,show,route,()=>caseEditor(e,true)):caseEditor(e,true);
  $$('.sub button').forEach(b=>b.onclick=()=>setBrand(b.textContent));
  if($('#copy'))$('#copy').onclick=async ev=>{const btn=ev.currentTarget;try{await navigator.clipboard.writeText(location.href);btn.textContent='链接已复制'}catch{btn.outerHTML='<input aria-label="复制链接" readonly value="'+esc(location.href)+'">';$('.actions input').select()}};
  if($('#edit'))$('#edit').onclick=()=>isCase(e)?caseEditor(e):edit(e);
@@ -158,7 +160,7 @@ $('#brands').onclick=()=>{
  $$('.index button').forEach((b,i)=>b.onclick=()=>setBrand(names[i][0]))
 };
 $('#about').onclick=()=>{
- show('<h2 id="modalTitle">关于酒花档案</h2><p>把散落在声明、报道和判决里的精酿圈争议按时间串起来。首页日期取争议起始时间，时间线里也收录更早的背景。插画只用来区分主题。</p><h3>如何读档案</h3><p>每条进展都标出信息来源。公开指控代表提出者的说法，「已有回应」只表示记录了回应。结果以列出的公开材料为限，未必覆盖最新进展。</p><h3>如何补充</h3><p>新争议点「记录争议」，老事件打开后点「补充进展」。改动仅存当前浏览器。请在清除浏览器数据前导出备份。公开分享前请隐去无关个人信息。</p><div class="actions"><button id="goManage" class="secondary">管理本机记录</button></div>');
+ show('<h2 id="modalTitle">关于酒花档案</h2><p>把散落在声明、报道和判决里的精酿圈争议按时间串起来。首页日期取争议起始时间，时间线里也收录更早的背景。插画只用来区分主题。</p><h3>如何读档案</h3><p>每条进展都标出信息来源。公开指控代表提出者的说法，「已有回应」只表示记录了回应。结果以列出的公开材料为限，未必覆盖最新进展。</p><h3>如何补充</h3><p>点「我要投稿」或在公开档案中点「补充进展」，提交给站长审核。选择本机编辑器则仅保存在当前浏览器。请在清除浏览器数据前导出备份。公开分享前请隐去无关个人信息。</p><div class="actions"><button id="goManage" class="secondary">管理本机记录</button></div>');
  $('#goManage').onclick=manage
 };
 function save(list){try{localStorage.setItem(key,JSON.stringify(list));local=list;return true}catch{alert('本机储存空间不足或浏览器禁用了本地存储，记录未保存。');return false}}
@@ -177,7 +179,7 @@ function edit(e){
  if(save([obj,...local.filter(a=>a!==e)])){dismiss();reset();location.hash='event/'+obj.id}
  }
 }
-$('#add').onclick=()=>cases?caseEditor():edit();
+$('#add').onclick=()=>cases?InboxUI.compose(data,null,show,dismiss,()=>caseEditor()):edit();
 function download(list,name){
  const link=document.createElement('a');link.download=name;link.href=URL.createObjectURL(new Blob([JSON.stringify(list,null,2)],{type:'application/json'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),4000)
 }
@@ -248,8 +250,12 @@ function reviewImport(rows){
 }
 $('#manage').onclick=manage;
 async function start(){
- try{const res=await fetch('events.json?v=sue2',{cache:'no-cache'});data=await res.json();if(!data.every(check))throw Error()}catch{$('#rows').textContent='档案加载失败，请刷新页面。';return}
+ try{const res=await fetch('events.json?v=inbox1',{cache:'no-cache'});data=await res.json();if(!data.every(check))throw Error()}catch{$('#rows').textContent='档案加载失败，请刷新页面。';return}
  try{local=JSON.parse(localStorage.getItem(key)||'[]').filter(e=>check(e)&&!data.some(b=>b.id===e.id&&(!e.revision||b.revision===e.revision)))}catch{notify('本机记录不可用')}
+ try{
+  const items=await InboxUI.request('archive',{signal:AbortSignal.timeout(4500)});
+  InboxUI.merge(data,items);
+ }catch{notify('暂时只显示预置和本机档案')}
  render();route()
 }
 start()

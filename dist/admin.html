@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>投稿审核 · 酒花档案</title>
+<link rel="stylesheet" href="main.css?v=inbox1">
+<script defer src="inbox.js?v=inbox1"></script><script defer src="admin.js?v=inbox1"></script>
+</head><body>
+<main class="review">
+<a class="link" href="./">← 酒花档案</a>
+<h1>投稿审核</h1>
+<form id="login"><label>管理员密码<input type="password" required autocomplete="current-password"></label>
+<button class="primary">进入投稿箱</button></form>
+<p id="feedback" role="status"></p>
+<section id="queue" hidden>
+<div class="actions"><button class="primary" id="pending">待审核</button><button class="secondary" id="live">已发布</button><button class="link" id="refresh">刷新</button><button class="link" id="logout">退出</button></div>
+<div id="list"></div></section>
+</main></body></html>

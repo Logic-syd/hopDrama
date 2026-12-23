@@ -1,7 +1,13 @@
 {
   "name": "hopdrama",
+  "main": "worker.mjs",
   "compatibility_date": "2025-12-01",
   "assets": {
-    "directory": "./dist"
-  }
+    "directory": "./dist",
+    "run_worker_first": ["/api/*"]
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "INBOX", "class_name": "Inbox" }]
+  },
+  "migrations": [{ "tag": "inbox-v1", "new_sqlite_classes": ["Inbox"] }]
 }

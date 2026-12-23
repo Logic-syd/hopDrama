@@ -207,3 +207,22 @@ dialog{width:min(650px,94vw)}
 .photos img{display:block;width:100%;height:auto;max-height:360px;object-fit:contain;background:#f2efe7;border:1px solid var(--line);border-radius:8px}
 .photos figcaption{margin-top:6px;color:var(--muted);font-size:.86rem}
 .pinned{background:var(--orange);color:var(--ink)}
+
+/* 投稿和站长审核 */
+.submission,.review form{grid-template-columns:minmax(0,1fr)}
+.submission input,.review input,.submission select,.review select{min-width:0;max-width:100%}
+.localOnly{margin-top:22px;white-space:normal}
+.previews{display:flex;gap:8px}
+.previews img{width:30%;height:100px;object-fit:contain;background:#f1eee5;border-radius:6px}
+.review{width:min(92%,660px);margin:38px auto 80px;overflow-wrap:anywhere}
+.review h1{font-size:2rem;margin:20px 0}
+.review [hidden]{display:none}
+.review .actions{margin:12px 0 24px;gap:14px}
+.review details{border-bottom:1px solid var(--line);padding:16px 0}
+.review summary{cursor:pointer;font-weight:650}
+.review form{margin-top:18px}
+.review .moderation label{margin-bottom:20px}
+.review .moderation img{width:100%;height:auto}
+.review .moderation input{width:20px;height:20px;vertical-align:middle;accent-color:var(--ink)}
+.review #feedback{margin-top:14px;color:#92400c}
+footer.wrap{flex-wrap:wrap}

@@ -1,0 +1,71 @@
+'use strict';
+const $=s=>document.querySelector(s);
+let password='',live=false,items=[],targets=[];
+const headers=()=>({Authorization:'Bearer '+encodeURIComponent(password)});
+function showList(){
+ const selected=items.filter(item=>item.live===live);
+ $('#pending').textContent='待审核 · '+items.filter(i=>!i.live).length;
+ $('#live').textContent='已发布 · '+items.filter(i=>i.live).length;
+ $('#pending').className=live?'secondary':'primary';
+ $('#live').className=live?'primary':'secondary';
+ $('#list').replaceChildren();
+ if(!selected.length)$('#list').textContent=live?'暂无已发布稿件':'暂无待审稿件';
+ for(const item of selected){
+  const box=document.createElement('details');
+  const summary=document.createElement('summary');
+  summary.textContent=new Date(item.created).toLocaleDateString('zh-CN')+' · '+item.title;
+  box.append(summary);
+  box.ontoggle=()=>{
+   if(!box.open||box.querySelector('form'))return;
+   const form=document.createElement('form');
+   form.innerHTML=InboxUI.fields(targets,item,true)+
+    '<p class="hint">请核对事实和隐私。仅勾选的截图会公开。修改后点击发布，公众即可查看。</p>'+
+    '<div class="moderation"></div><span class="warn" role="alert"></span><div class="actions"><button class="primary">'+(live?'更新发布':'审核并发布')+'</button><button type="button" class="secondary">'+(live?'下架并删除':'拒绝并删除')+'</button></div>';
+   box.append(form);
+   const warn=form.querySelector('.warn');
+   if(item.target&&!form.elements.target.value)warn.textContent='原档案不可用，请重新选择投稿类型。';
+   for(let i=0;i<item.count;i++){
+    const label=document.createElement('label');
+    label.innerHTML='<img alt="待审截图"><span><input type="checkbox" name="keep" value="'+i+'" disabled> 公开第 '+(i+1)+' 张</span>';
+    form.querySelector('.moderation').append(label);
+    const img=label.querySelector('img'),check=label.querySelector('input');
+    fetch('./api/admin/photo/'+item.id+'/'+i,{headers:headers(),cache:'no-store'}).then(async res=>{
+     if(!res.ok)throw Error();
+     img.src=URL.createObjectURL(await res.blob());
+     try{await img.decode()}finally{URL.revokeObjectURL(img.src)}
+     check.disabled=false;check.checked=item.photos?.includes(i)??false;
+    }).catch(()=>{warn.textContent='有图片加载失败，请刷新后再审核。'});
+   }
+   async function act(op){
+    const publish=op==='publish';
+    if(publish&&form.querySelector('input[name=keep]:disabled')){warn.textContent='请等待截图加载完成。';return}
+    if(!confirm(publish?'确认将编辑后的内容及所选图片公开？':'确认永久删除此稿及其图片？'))return;
+    const body=publish?new FormData(form):new FormData();
+    if(!publish)body.set('remove','1');
+    try{
+     await InboxUI.request('admin/'+op+'/'+item.id,{method:'POST',headers:headers(),body});
+     await refresh();
+     $('#feedback').textContent=publish?'已发布，刷新首页即可查看。':'已删除。';
+    }catch(error){warn.textContent=error.message}
+   }
+   form.onsubmit=ev=>{ev.preventDefault();act('publish')};
+   form.querySelector('[type=button]').onclick=()=>act('remove');
+  };
+  $('#list').append(box);
+ }
+}
+async function refresh(){
+ $('#feedback').textContent='正在读取…';
+ try{
+  items=await InboxUI.request('admin/notes',{headers:headers()});
+  targets=await (await fetch('events.json',{cache:'no-cache'})).json();
+  InboxUI.merge(targets,items.filter(i=>i.live));
+  $('#login').hidden=true;$('#queue').hidden=false;
+  $('#feedback').textContent='';showList();
+ }catch(error){$('#feedback').textContent=error.message}
+}
+$('#login').onsubmit=ev=>{ev.preventDefault();password=$('#login input').value;$('#login').reset();refresh()};
+$('#logout').onclick=()=>location.reload();
+$('#refresh').onclick=refresh;
+$('#pending').onclick=()=>{live=false;showList()};
+$('#live').onclick=()=>{live=true;showList()};
