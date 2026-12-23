@@ -23,9 +23,10 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
 | 文件 | 用途 |
 | --- | --- |
 | dist/index.html、dist/main.css、dist/app.js | 页面、样式、交互和本机存储 |
-| dist/events.json | 8 份争议档案、39 条进展，另有 17 条行业事件 |
+| dist/events.json | 10 份争议档案、49 条进展，另有 17 条行业事件 |
 | dist/evidence/somad/ | 半颠两份档案的 12 张公开配图（含 1 张局部放大），按日期和节点类型对应时间线 |
 | dist/evidence/medisn/ | 成都药厂的 5 张脱敏截图与评论作者陈述摘要 |
+| dist/evidence/sheng/ | 山乘首发酒评连续截图 3 张、Untappd 打卡配图 8 张与供稿说明 |
 | dist/detective.webp、dist/beer.webp | 争议首页、行业页的横幅插画 |
 | dist/posters.webp、dist/hop.svg | 六张缩略图组成的精灵图和酒花标志 |
 | CODEX.md | 产品定位、首轮任务、验收用例、数据格式 |
@@ -45,3 +46,7 @@ node tools/check.mjs
 ```
 
 也可以用 `node tools/check.mjs /path/to/events.json` 检查导出的文件。离线检查只验证格式和引用关系，原文是否还在、媒体转述是否准确需要另行核对。
+
+## Cloudflare Workers
+
+仓库根目录的 `wrangler.jsonc` 将 `dist` 作为静态资源目录。生产分支为 `main`，无需构建命令，部署命令为 `npx wrangler deploy`。站内来源使用相对路径，换域名时请先在旧站备份本机记录。

@@ -14,6 +14,9 @@ function date(v) {
   return Number.isFinite(Date.parse(full))&&new Date(full).toISOString().slice(0,10)===full;
 }
 function url(v){
+  if(/^\.\/(?:somad-trek-note\.html|evidence\/sheng\/notes\.html|evidence\/medisn\/(?:0[1-5]\.png|testimony\.html))$/.test(v)){
+    return readFileSync(new URL('../dist/'+v,import.meta.url)).length>0
+  }
   try{return text(v)&&['https:','http:'].includes(new URL(v).protocol)}catch{return false}
 }
 assert(Array.isArray(events)&&events.length,'需要非空事件数组');

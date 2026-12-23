@@ -57,13 +57,17 @@ function drawCats(){
 }
 const isLocal=e=>local.includes(e);
 function notify(msg){const n=$('#notice');n.textContent=msg;n.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>n.style.display='none',2300)}
+// Keep bundled evidence portable across root and project-path deployments.
+const bundled=/^\.\/(?:somad-trek-note\.html|evidence\/sheng\/notes\.html|evidence\/medisn\/(?:0[1-5]\.png|testimony\.html))$/;
+function sourceURL(url){return bundled.test(url)?new URL(url,document.baseURI).href:url}
 function validURL(url){try{return ['http:','https:'].includes(new URL(url).protocol)}catch{return false}}
 function validDate(s){if(!/^\d{4}(-\d{2}(-\d{2})?)?$/.test(s))return false;
  const d=s.length===4?s+'-01-01':s.length===7?s+'-01':s;
  return !isNaN(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d}
-function check(e){return e&&(!e.status||statuses.includes(e.status))&&(!e.steps||Array.isArray(e.steps)&&e.steps.every(x=>Array.isArray(x)&&x.length===5&&x.slice(0,4).every(v=>typeof v==='string')&&validDate(x[0])&&Number.isInteger(x[4])&&e.sources?.[x[4]]))&&(!e.topic||typeof e.topic==='string')&&/^[a-z0-9-]+$/.test(e.id)&&typeof e.id==='string'&&typeof e.date==='string'&&validDate(e.date)&&types.slice(1).includes(e.type)&&['title','summary','detail','place'].every(k=>typeof e[k]==='string')&&e.title.trim()&&e.summary.trim()&&Array.isArray(e.brands)&&e.brands.every(b=>typeof b==='string')&&Array.isArray(e.sources)&&e.sources.length&&e.sources.every(s=>Array.isArray(s)&&s.length===2&&s.every(v=>typeof v==='string')&&validURL(s[1]))}
+function check(e){return e&&(!e.status||statuses.includes(e.status))&&(!e.steps||Array.isArray(e.steps)&&e.steps.every(x=>Array.isArray(x)&&x.length===5&&x.slice(0,4).every(v=>typeof v==='string')&&validDate(x[0])&&Number.isInteger(x[4])&&e.sources?.[x[4]]))&&(!e.topic||typeof e.topic==='string')&&/^[a-z0-9-]+$/.test(e.id)&&typeof e.id==='string'&&typeof e.date==='string'&&validDate(e.date)&&types.slice(1).includes(e.type)&&['title','summary','detail','place'].every(k=>typeof e[k]==='string')&&e.title.trim()&&e.summary.trim()&&Array.isArray(e.brands)&&e.brands.every(b=>typeof b==='string')&&Array.isArray(e.sources)&&e.sources.length&&e.sources.every(s=>Array.isArray(s)&&s.length===2&&s.every(v=>typeof v==='string')&&validURL(sourceURL(s[1])))}
+const pinned=e=>isCase(e)&&data.some(item=>item.id===e.id&&item.pinned===true);
 function meta(e){
- if(isCase(e))return '<div class="meta"><time datetime="'+esc(e.date)+'">'+e.date.replaceAll('-','.')+'</time><span class="tag t'+[3,0,5,1,4][statuses.indexOf(statusOf(e))]+'">'+statusOf(e)+'</span><span class="topic">'+esc(e.topic||'圈内争议')+'</span>'+(isLocal(e)?'<span class="private">本机</span>':'')+'</div>';
+ if(isCase(e))return '<div class="meta">'+(pinned(e)?'<span class="tag pinned">置顶</span>':'')+'<time datetime="'+esc(e.date)+'">'+e.date.replaceAll('-','.')+'</time><span class="tag t'+[3,0,5,1,4][statuses.indexOf(statusOf(e))]+'">'+statusOf(e)+'</span><span class="topic">'+esc(e.topic||'圈内争议')+'</span>'+(isLocal(e)?'<span class="private">本机</span>':'')+'</div>';
  const a=artwork[types.indexOf(e.type)];return '<div class="meta"><time datetime="'+esc(e.date)+'">'+esc(e.date.replaceAll('-','.'))+'</time><span class="tag t'+a+'">'+esc(e.type)+'</span>'+(e.place?'<span class="loc"><i>'+icon('pin')+'</i>'+esc(e.place)+'</span>':'')+(isLocal(e)?'<span class="private">本机</span>':'')+'</div>'}
 function eventHtml(e){
  const art=Number.isInteger(e.art)&&e.art>=0&&e.art<6?e.art:artwork[types.indexOf(e.type)];
@@ -76,7 +80,7 @@ function setBrand(s){dismiss();filtersOff();brand=s;render();$('.tools').scrollI
 function render(){
  drawCats();
  const kw=simplify(query.value.trim());
- const items=section().filter(e=>(!onlyLocal||isLocal(e))&&(!brand||e.brands.includes(brand))&&(type==='全部'||(cases?statusOf(e):e.type)===type)&&(!kw||simplify([e.date,e.type,e.place,e.title,e.summary,e.detail,e.topic,e.status,...(e.steps||[]).flatMap(step=>step.slice(0,4)),...e.sources.map(src=>src[0]),...e.brands].join(' ')).includes(kw))).sort((a,b)=>(asc?1:-1)*a.date.localeCompare(b.date));
+ const items=section().filter(e=>(!onlyLocal||isLocal(e))&&(!brand||e.brands.includes(brand))&&(type==='全部'||(cases?statusOf(e):e.type)===type)&&(!kw||simplify([e.date,e.type,e.place,e.title,e.summary,e.detail,e.topic,e.status,...(e.steps||[]).flatMap(step=>step.slice(0,4)),...e.sources.map(src=>src[0]),...e.brands].join(' ')).includes(kw))).sort((a,b)=>Number(pinned(b))-Number(pinned(a))||(asc?1:-1)*a.date.localeCompare(b.date));
  const years=[...new Set(items.map(yearOf))];
  if(!years.includes(year))year='';
  const visible=items.filter(e=>!year||yearOf(e)===year);
@@ -104,6 +108,7 @@ function dismiss(){removeHash();dlg.close()}
 $('.close').onclick=dismiss;dlg.oncancel=e=>{e.preventDefault();dismiss()};
 dlg.onclick=e=>{if(e.target===dlg){let r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dismiss()}};
 function sourceLink([name,url],number){
+ url=sourceURL(url);
  return '<a class="source" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer"><i>'+icon('link')+'</i><span><u>['+number+'] '+esc(name)+'</u><small>'+esc(new URL(url).hostname)+' ↗</small></span></a>'
 }
 function evidenceHtml(e,date,kind,who){
@@ -243,7 +248,7 @@ function reviewImport(rows){
 }
 $('#manage').onclick=manage;
 async function start(){
- try{const res=await fetch('events.json?v=medisn1',{cache:'no-cache'});data=await res.json();if(!data.every(check))throw Error()}catch{$('#rows').textContent='档案加载失败，请刷新页面。';return}
+ try{const res=await fetch('events.json?v=sheng1',{cache:'no-cache'});data=await res.json();if(!data.every(check))throw Error()}catch{$('#rows').textContent='档案加载失败，请刷新页面。';return}
  try{local=JSON.parse(localStorage.getItem(key)||'[]').filter(e=>check(e)&&!data.some(b=>b.id===e.id&&(!e.revision||b.revision===e.revision)))}catch{notify('本机记录不可用')}
  render();route()
 }
@@ -321,7 +326,7 @@ function caseEditor(e,append=false){
  const val=k=>row.querySelector('.'+k).value.trim();
  if(!validDate(val('day')))return fail('日期无效，请填写真实的年份、年月或年月日，如 2026-04-17。',row.querySelector('.day'));
  for(const k of ['who','what'])if(!val(k))return fail('请填写进展内容和发声方。',row.querySelector('.'+k));
- if(!validURL(val('url')))return fail('请附上 http 或 https 开头的公开链接。',row.querySelector('.url'));
+ if(!validURL(sourceURL(val('url'))))return fail('请附上 http 或 https 开头的公开链接。',row.querySelector('.url'));
  let index=obj.sources.findIndex(x=>x[1]===val('url'));
  if(index!==-1&&val('sourceLabel')&&obj.sources[index][0]&&obj.sources[index][0]!==val('sourceLabel'))
   return fail('同一链接已使用名称「'+obj.sources[index][0]+'」，请统一名称或留空。',row.querySelector('.sourceLabel'));
@@ -333,10 +338,12 @@ function caseEditor(e,append=false){
  obj.steps.sort((a,b)=>a[0].localeCompare(b[0]));
  obj.date=obj.date||obj.steps[0][0];
  if(!validDate(obj.date))return fail('请检查争议开始时间。',form.elements.date);
- for(const src of obj.sources)if(!src[0])src[0]=new URL(src[1]).hostname;
+ for(const src of obj.sources)if(!src[0])src[0]=new URL(sourceURL(src[1])).hostname;
  obj.sources.push(...extras.filter(x=>!obj.sources.some(y=>x[1]===y[1])));
  obj.type='圈内争议';obj.id=e?.id||'note-'+crypto.randomUUID();obj.revision=crypto.randomUUID();obj.art=e?.art??5;
  if(e?.evidence)obj.evidence=e.evidence;
+ if(e?.evidenceDir)obj.evidenceDir=e.evidenceDir;
+ if(e&&pinned(e))obj.pinned=true;
  if(!check(obj))return fail('记录格式有误，请检查进展和来源。');
  if(save([obj,...local.filter(x=>x.id!==obj.id)])){
  reset();if(location.hash==='#event/'+obj.id)route();else location.hash='event/'+obj.id

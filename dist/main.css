@@ -206,3 +206,4 @@ dialog{width:min(650px,94vw)}
 .photos a{display:block;position:relative;cursor:zoom-in}
 .photos img{display:block;width:100%;height:auto;max-height:360px;object-fit:contain;background:#f2efe7;border:1px solid var(--line);border-radius:8px}
 .photos figcaption{margin-top:6px;color:var(--muted);font-size:.86rem}
+.pinned{background:var(--orange);color:var(--ink)}
