@@ -32,7 +32,7 @@ for(const [i,e] of events.entries()){
   ok(e.art===undefined||(Number.isInteger(e.art)&&e.art>=0&&e.art<=5),'插画编号无效');
   if(e.type!=='圈内争议')continue;
   cases++;
-  ok(['待回应','已有回应','已和解','已有判决','观点交锋'].includes(e.status),'请检查争议状态');
+  ok(['待回应','已有回应','已和解','已有判决','观点交锋','已开庭'].includes(e.status),'请检查争议状态');
   ok(e.topic===undefined||typeof e.topic==='string','议题应为文字');
   ok(Array.isArray(e.steps)&&e.steps.length,'争议缺少时间线');
   let previous='';

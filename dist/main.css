@@ -234,3 +234,4 @@ footer.wrap{flex-wrap:wrap}
 .photos.comparisons{grid-template-columns:1fr;gap:22px}
 .comparisons figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px}
 .photos.long-image img{max-height:none}
+.reminder + .outcome{background:#f2efe7;border-color:var(--line)}

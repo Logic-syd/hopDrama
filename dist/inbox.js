@@ -1,7 +1,7 @@
 'use strict';
 const InboxUI=(()=>{
  const escape=s=>String(s??'').replace(/[<>&"']/g,c=>'&#'+c.charCodeAt(0)+';');
- const statuses=['待回应','已有回应','已和解','已有判决','观点交锋'];
+ const statuses=['待回应','已有回应','已和解','已有判决','观点交锋','已开庭'];
  function fields(events,item={},review=false){
   const options=events.filter(e=>e.type==='圈内争议'&&e.id!=='reader-'+item.id).map(e=>
    '<option value="'+escape(e.id)+'" '+(e.id===item.target?'selected':'')+'>'+escape(e.title)+'</option>').join('');

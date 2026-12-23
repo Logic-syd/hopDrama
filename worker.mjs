@@ -6,7 +6,7 @@ const json = (body,status=200) => Response.json(body,{status,headers});
 function requireThat(ok,message='材料格式有误，请检查后再试。',status=400){
   if(!ok) throw json({error:message},status);
 }
-const statuses=['待回应','已有回应','已和解','已有判决','观点交锋'];
+const statuses=['待回应','已有回应','已和解','已有判决','观点交锋','已开庭'];
 const publicIds=new Set(events.map(e=>e.id));
 const dayNumber=()=>Math.floor((Date.now()+8*3600000)/86400000);
 const baseIds=new Set(events.filter(e=>e.type==='圈内争议').map(e=>e.id));
