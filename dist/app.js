@@ -113,9 +113,9 @@ function evidenceHtml(e,date,kind,who){
  if(!group)return '';
  const pictures=group.images.map(([file,caption])=>{
   const url='evidence/somad/'+encodeURIComponent(file);
-  return '<figure><a href="'+url+'" target="_blank" rel="noopener noreferrer"><img loading="lazy" src="'+url+'" alt="'+esc(caption)+'"><span>查看大图 ↗</span></a><figcaption>'+esc(caption)+'</figcaption></figure>'
+  return '<figure><a title="查看大图" href="'+url+'" target="_blank" rel="noopener noreferrer"><img src="'+url+'" alt="'+esc(caption)+'"></a><figcaption>'+esc(caption)+'</figcaption></figure>'
  }).join('');
- return '<details class="evidence"><summary>查看配图（'+group.images.length+'） · '+esc(group.credit)+'</summary>'+pictures+'</details>'
+ return '<div class="evidence"><div class="credit">'+esc(group.credit)+' · 点击图片放大</div><div class="photos">'+pictures+'</div></div>'
 }
 function caseView(e){
  const steps=(e.steps||[]).map(([d,kind,who,what,n])=>'<li tabindex="-1"><div class="entry"><time datetime="'+d+'">'+d.replaceAll('-','.')+'</time><b>'+esc(kind)+'</b></div><strong>'+esc(who)+'</strong><p>'+esc(what)+'</p>'+sourceLink(e.sources[n],n+1)+evidenceHtml(e,d,kind,who)+'</li>').join('');
@@ -243,7 +243,7 @@ function reviewImport(rows){
 }
 $('#manage').onclick=manage;
 async function start(){
- try{const res=await fetch('events.json');data=await res.json();if(!data.every(check))throw Error()}catch{$('#rows').textContent='档案加载失败，请刷新页面。';return}
+ try{const res=await fetch('events.json?v=photos2',{cache:'no-cache'});data=await res.json();if(!data.every(check))throw Error()}catch{$('#rows').textContent='档案加载失败，请刷新页面。';return}
  try{local=JSON.parse(localStorage.getItem(key)||'[]').filter(e=>check(e)&&!data.some(b=>b.id===e.id&&(!e.revision||b.revision===e.revision)))}catch{notify('本机记录不可用')}
  render();route()
 }
