@@ -199,3 +199,10 @@ dialog{width:min(650px,94vw)}
  .pair{grid-template-columns:repeat(2,minmax(0,1fr))}
  .row h2,.row p,.meta{overflow-wrap:anywhere;min-width:0}
 }
+.evidence{margin-top:8px;border:1px solid var(--line);border-radius:8px;background:#fffef9}
+.evidence summary{cursor:pointer;padding:11px 12px;color:#92400c;font-size:.88rem;font-weight:650}
+.evidence figure{margin:0 12px 14px}
+.evidence a{display:block;position:relative;cursor:zoom-in}
+.evidence img{display:block;width:100%;height:auto;border-radius:4px}
+.evidence span{position:absolute;bottom:6px;right:6px;background:var(--ink);color:var(--paper);padding:3px 8px;border-radius:5px;font-size:.8rem}
+.evidence figcaption{margin-top:6px;color:var(--muted);font-size:.86rem}
