@@ -23,7 +23,7 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
 | 文件 | 用途 |
 | --- | --- |
 | dist/index.html、dist/main.css、dist/app.js | 页面、样式、交互和本机存储 |
-| dist/events.json | 5 份争议档案、20 条进展，另有 17 条行业事件 |
+| dist/events.json | 7 份争议档案、29 条进展，另有 17 条行业事件 |
 | dist/detective.webp、dist/beer.webp | 争议首页、行业页的横幅插画 |
 | dist/posters.webp、dist/hop.svg | 六张缩略图组成的精灵图和酒花标志 |
 | CODEX.md | 产品定位、首轮任务、验收用例、数据格式 |
