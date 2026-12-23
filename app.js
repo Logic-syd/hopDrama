@@ -106,8 +106,19 @@ dlg.onclick=e=>{if(e.target===dlg){let r=dlg.getBoundingClientRect();if(e.client
 function sourceLink([name,url],number){
  return '<a class="source" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer"><i>'+icon('link')+'</i><span><u>['+number+'] '+esc(name)+'</u><small>'+esc(new URL(url).hostname)+' ↗</small></span></a>'
 }
+function evidenceHtml(e,date,kind,who){
+ const base=data.find(item=>item.id===e.id);
+ if(!base?.evidence||!base.steps.some(s=>s[0]===date&&s[1]===kind&&s[2]===who))return '';
+ const group=base.evidence.find(g=>g.date===date&&g.kind===kind);
+ if(!group)return '';
+ const pictures=group.images.map(([file,caption])=>{
+  const url='evidence/somad/'+encodeURIComponent(file);
+  return '<figure><a href="'+url+'" target="_blank" rel="noopener noreferrer"><img loading="lazy" src="'+url+'" alt="'+esc(caption)+'"><span>查看大图 ↗</span></a><figcaption>'+esc(caption)+'</figcaption></figure>'
+ }).join('');
+ return '<details class="evidence"><summary>查看配图（'+group.images.length+'） · '+esc(group.credit)+'</summary>'+pictures+'</details>'
+}
 function caseView(e){
- const steps=(e.steps||[]).map(([d,kind,who,what,n])=>'<li tabindex="-1"><div class="entry"><time datetime="'+d+'">'+d.replaceAll('-','.')+'</time><b>'+esc(kind)+'</b></div><strong>'+esc(who)+'</strong><p>'+esc(what)+'</p>'+sourceLink(e.sources[n],n+1)+'</li>').join('');
+ const steps=(e.steps||[]).map(([d,kind,who,what,n])=>'<li tabindex="-1"><div class="entry"><time datetime="'+d+'">'+d.replaceAll('-','.')+'</time><b>'+esc(kind)+'</b></div><strong>'+esc(who)+'</strong><p>'+esc(what)+'</p>'+sourceLink(e.sources[n],n+1)+evidenceHtml(e,d,kind,who)+'</li>').join('');
  return '<section class="outcome"><b>'+(e.status==='观点交锋'?'分歧在哪':'目前记录到的结果')+'</b><p>'+esc(e.detail||e.summary)+'</p>'+(steps?'<button class="link" id="latest">查看最后一条进展 · '+e.steps.at(-1)[0].replaceAll('-','.')+' ↓</button>':'')+'</section><div class="caseTitle"><h3>事件时间线</h3><button class="link" id="append">补充进展</button></div>'+(steps?'<ol class="steps">'+steps+'</ol>':'')
 }
 function route(){
@@ -325,6 +336,7 @@ function caseEditor(e,append=false){
  for(const src of obj.sources)if(!src[0])src[0]=new URL(src[1]).hostname;
  obj.sources.push(...extras.filter(x=>!obj.sources.some(y=>x[1]===y[1])));
  obj.type='圈内争议';obj.id=e?.id||'note-'+crypto.randomUUID();obj.revision=crypto.randomUUID();obj.art=e?.art??5;
+ if(e?.evidence)obj.evidence=e.evidence;
  if(!check(obj))return fail('记录格式有误，请检查进展和来源。');
  if(save([obj,...local.filter(x=>x.id!==obj.id)])){
  reset();if(location.hash==='#event/'+obj.id)route();else location.hash='event/'+obj.id
