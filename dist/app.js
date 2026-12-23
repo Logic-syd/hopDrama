@@ -24,7 +24,10 @@ const query=$('#query'),dlg=$('dialog'),inside=$('#inside'),key='hop-archive.v1'
 let data=[],local=[],type='全部',year='',brand='',asc=false,onlyLocal=false,toastTimer;
 const esc=s=>String(s??'').replace(/[<>&"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const simplify=s=>s.toLowerCase().replace(/[\s-]/g,'').replace(/[×＊]/g,'x');
-const yearOf=e=>e.date.slice(0,4);
+const undated='年份待核';
+const caseDate=d=>d===undated||validDate(d);
+const dateTag=d=>d===undated?'<span>年份待核</span>':'<time datetime="'+esc(d)+'">'+esc(d.replaceAll('-','.'))+'</time>';
+const yearOf=e=>e.date===undated?undated:e.date.slice(0,4);
 const isCase=e=>e.type==='圈内争议';
 const all=()=>[...local,...data.filter(e=>!local.some(x=>x.id===e.id))];
 const statuses=['待回应','已有回应','已和解','已有判决','观点交锋'];
@@ -58,20 +61,20 @@ function drawCats(){
 const isLocal=e=>local.includes(e);
 function notify(msg){const n=$('#notice');n.textContent=msg;n.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>n.style.display='none',2300)}
 // Keep bundled evidence portable across root and project-path deployments.
-const bundled=/^\.\/(?:somad-trek-note\.html|evidence\/pseudo-sue\/message\.png|evidence\/sheng\/notes\.html|evidence\/medisn\/(?:0[1-5]\.png|testimony\.html))$/;
+const bundled=/^\.\/(?:somad-trek-note\.html|evidence\/design\/sheng-(?:illustrator|reply)\.png|evidence\/pseudo-sue\/message\.png|evidence\/sheng\/notes\.html|evidence\/medisn\/(?:0[1-5]\.png|testimony\.html))$/;
 function sourceURL(url){return bundled.test(url)?new URL(url,document.baseURI).href:url}
 function validURL(url){try{return ['http:','https:'].includes(new URL(url).protocol)}catch{return false}}
 function validDate(s){if(!/^\d{4}(-\d{2}(-\d{2})?)?$/.test(s))return false;
  const d=s.length===4?s+'-01-01':s.length===7?s+'-01':s;
  return !isNaN(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d}
-function check(e){return e&&(!e.status||statuses.includes(e.status))&&(!e.steps||Array.isArray(e.steps)&&e.steps.every(x=>Array.isArray(x)&&x.length===5&&x.slice(0,4).every(v=>typeof v==='string')&&validDate(x[0])&&Number.isInteger(x[4])&&e.sources?.[x[4]]))&&(!e.topic||typeof e.topic==='string')&&/^[a-z0-9-]+$/.test(e.id)&&typeof e.id==='string'&&typeof e.date==='string'&&validDate(e.date)&&types.slice(1).includes(e.type)&&['title','summary','detail','place'].every(k=>typeof e[k]==='string')&&e.title.trim()&&e.summary.trim()&&Array.isArray(e.brands)&&e.brands.every(b=>typeof b==='string')&&Array.isArray(e.sources)&&e.sources.length&&e.sources.every(s=>Array.isArray(s)&&s.length===2&&s.every(v=>typeof v==='string')&&validURL(sourceURL(s[1])))}
+function check(e){return e&&(!e.status||statuses.includes(e.status))&&(!e.steps||Array.isArray(e.steps)&&e.steps.every(x=>Array.isArray(x)&&x.length===5&&x.slice(0,4).every(v=>typeof v==='string')&&caseDate(x[0])&&Number.isInteger(x[4])&&e.sources?.[x[4]]))&&(!e.topic||typeof e.topic==='string')&&/^[a-z0-9-]+$/.test(e.id)&&typeof e.id==='string'&&typeof e.date==='string'&&(isCase(e)?caseDate(e.date):validDate(e.date))&&types.slice(1).includes(e.type)&&['title','summary','detail','place'].every(k=>typeof e[k]==='string')&&e.title.trim()&&e.summary.trim()&&Array.isArray(e.brands)&&e.brands.every(b=>typeof b==='string')&&Array.isArray(e.sources)&&e.sources.length&&e.sources.every(s=>Array.isArray(s)&&s.length===2&&s.every(v=>typeof v==='string')&&validURL(sourceURL(s[1])))}
 const pinned=e=>isCase(e)&&data.some(item=>item.id===e.id&&item.pinned===true);
 function meta(e){
- if(isCase(e))return '<div class="meta">'+(pinned(e)?'<span class="tag pinned">置顶</span>':'')+'<time datetime="'+esc(e.date)+'">'+e.date.replaceAll('-','.')+'</time><span class="tag t'+[3,0,5,1,4][statuses.indexOf(statusOf(e))]+'">'+statusOf(e)+'</span><span class="topic">'+esc(e.topic||'圈内争议')+'</span>'+(isLocal(e)?'<span class="private">本机</span>':'')+'</div>';
+ if(isCase(e))return '<div class="meta">'+(pinned(e)?'<span class="tag pinned">置顶</span>':'')+dateTag(e.date)+'<span class="tag t'+[3,0,5,1,4][statuses.indexOf(statusOf(e))]+'">'+statusOf(e)+'</span><span class="topic">'+esc(e.topic||'圈内争议')+'</span>'+(isLocal(e)?'<span class="private">本机</span>':'')+'</div>';
  const a=artwork[types.indexOf(e.type)];return '<div class="meta"><time datetime="'+esc(e.date)+'">'+esc(e.date.replaceAll('-','.'))+'</time><span class="tag t'+a+'">'+esc(e.type)+'</span>'+(e.place?'<span class="loc"><i>'+icon('pin')+'</i>'+esc(e.place)+'</span>':'')+(isLocal(e)?'<span class="private">本机</span>':'')+'</div>'}
 function eventHtml(e){
  const art=Number.isInteger(e.art)&&e.art>=0&&e.art<6?e.art:artwork[types.indexOf(e.type)];
- const info=isCase(e)?'<div class="trail"><i>'+icon('calendar')+'</i>'+(e.steps?.length?e.steps.length+' 条进展　·　':'')+e.sources.length+' 个来源'+(e.steps?.length?'　·　记录至 '+esc(e.steps.at(-1)[0].replaceAll('-','.')):'')+'</div>':'';
+ const info=isCase(e)?'<div class="trail"><i>'+icon('calendar')+'</i>'+(e.steps?.length?e.steps.length+' 条进展　·　':'')+e.sources.length+' 个来源'+(e.steps?.length&&e.steps.at(-1)[0]!==undated?'　·　记录至 '+esc(e.steps.at(-1)[0].replaceAll('-','.')):'')+'</div>':'';
  return '<article class="row"><div class="text">'+meta(e)+'<h2><a href="#event/'+e.id+'">'+esc(e.title)+'</a></h2><p>'+esc(e.summary)+'</p>'+info+'</div><div aria-hidden="true" class="poster" style="--x:'+(art%2*100)+'%;--y:'+Math.floor(art/2)*50+'%"></div></article>'
 }
 function filtersOff(){query.value='';type='全部';brand='';year='';onlyLocal=false}
@@ -80,7 +83,7 @@ function setBrand(s){dismiss();filtersOff();brand=s;render();$('.tools').scrollI
 function render(){
  drawCats();
  const kw=simplify(query.value.trim());
- const items=section().filter(e=>(!onlyLocal||isLocal(e))&&(!brand||e.brands.includes(brand))&&(type==='全部'||(cases?statusOf(e):e.type)===type)&&(!kw||simplify([e.date,e.type,e.place,e.title,e.summary,e.detail,e.topic,e.status,...(e.steps||[]).flatMap(step=>step.slice(0,4)),...e.sources.map(src=>src[0]),...e.brands].join(' ')).includes(kw))).sort((a,b)=>Number(pinned(b))-Number(pinned(a))||(asc?1:-1)*a.date.localeCompare(b.date));
+ const items=section().filter(e=>(!onlyLocal||isLocal(e))&&(!brand||e.brands.includes(brand))&&(type==='全部'||(cases?statusOf(e):e.type)===type)&&(!kw||simplify([e.date,e.type,e.place,e.title,e.summary,e.detail,e.topic,e.status,...(e.steps||[]).flatMap(step=>step.slice(0,4)),...e.sources.map(src=>src[0]),...e.brands].join(' ')).includes(kw))).sort((a,b)=>Number(pinned(b))-Number(pinned(a))||Number(b.date===undated)-Number(a.date===undated)||(asc?1:-1)*a.date.localeCompare(b.date));
  const years=[...new Set(items.map(yearOf))];
  if(!years.includes(year))year='';
  const visible=items.filter(e=>!year||yearOf(e)===year);
@@ -118,15 +121,16 @@ function evidenceHtml(e,date,kind,who,n){
  if(!base?.evidence||!base.steps.some(s=>s[0]===date&&s[1]===kind&&s[2]===who))return '';
  const group=base.evidence.find(g=>g.date===date&&g.kind===kind);
  if(!group)return '';
- const pictures=group.images.map(([file,caption])=>{
+ const pictures=group.images.map(([file,caption,index])=>{
+  const link=Number.isInteger(index)?'<a class="link" href="'+esc(sourceURL(base.sources[index][1]))+'" target="_blank" rel="noopener noreferrer">查看图鉴 ↗</a>':'';
   const url='evidence/'+encodeURIComponent(base.evidenceDir??'somad')+'/'+encodeURIComponent(file);
-  return '<figure><a title="查看大图" href="'+url+'" target="_blank" rel="noopener noreferrer"><img src="'+url+'" alt="'+esc(caption)+'"></a><figcaption>'+esc(caption)+'</figcaption></figure>'
+  return '<figure><a title="查看大图" href="'+url+'" target="_blank" rel="noopener noreferrer"><img src="'+url+'" alt="'+esc(caption)+'"></a><figcaption>'+esc(caption)+link+'</figcaption></figure>'
  }).join('');
- return '<div class="evidence"><div class="credit">'+esc(group.credit)+' · 点击图片放大</div><div class="photos">'+pictures+'</div></div>'
+ return '<div class="evidence"><div class="credit">'+esc(group.credit)+' · 点击图片放大</div><div class="photos'+(group.comparison?' comparisons':'')+'">'+pictures+'</div></div>'
 }
 function caseView(e){
- const steps=(e.steps||[]).map(([d,kind,who,what,n])=>'<li tabindex="-1"><div class="entry"><time datetime="'+d+'">'+d.replaceAll('-','.')+'</time><b>'+esc(kind)+'</b></div><strong>'+esc(who)+'</strong><p>'+esc(what)+'</p>'+sourceLink(e.sources[n],n+1)+evidenceHtml(e,d,kind,who,n)+'</li>').join('');
- return '<section class="outcome"><b>'+(e.status==='观点交锋'?'分歧在哪':'目前记录到的结果')+'</b><p>'+esc(e.detail||e.summary)+'</p>'+(steps?'<button class="link" id="latest">查看最后一条进展 · '+e.steps.at(-1)[0].replaceAll('-','.')+' ↓</button>':'')+'</section><div class="caseTitle"><h3>事件时间线</h3><button class="link" id="append">补充进展</button></div>'+(steps?'<ol class="steps">'+steps+'</ol>':'')
+ const steps=(e.steps||[]).map(([d,kind,who,what,n])=>'<li tabindex="-1"><div class="entry">'+dateTag(d)+'<b>'+esc(kind)+'</b></div><strong>'+esc(who)+'</strong><p>'+esc(what)+'</p>'+sourceLink(e.sources[n],n+1)+evidenceHtml(e,d,kind,who,n)+'</li>').join('');
+ return '<section class="outcome"><b>'+(e.status==='观点交锋'?'分歧在哪':'目前记录到的结果')+'</b><p>'+esc(e.detail||e.summary)+'</p>'+(steps?'<button class="link" id="latest">查看最后一条进展'+(e.steps.at(-1)[0]===undated?'':' · '+e.steps.at(-1)[0].replaceAll('-','.'))+' ↓</button>':'')+'</section><div class="caseTitle"><h3>事件时间线</h3><button class="link" id="append">补充进展</button></div>'+(steps?'<ol class="steps">'+steps+'</ol>':'')
 }
 function route(){
  if(!location.hash.startsWith('#event/')){if(dlg.open)dlg.close();return}
@@ -161,7 +165,7 @@ $('#brands').onclick=()=>{
  $$('.index button').forEach((b,i)=>b.onclick=()=>setBrand(names[i][0]))
 };
 $('#about').onclick=()=>{
- show('<h2 id="modalTitle">关于酒花档案</h2><p>把散落在声明、报道和判决里的精酿圈争议按时间串起来。首页日期取争议起始时间，时间线里也收录更早的背景。插画只用来区分主题。</p><h3>如何读档案</h3><p>每条进展都标出信息来源。公开指控代表提出者的说法，「已有回应」只表示记录了回应。结果以列出的公开材料为限，未必覆盖最新进展。</p><h3>访问统计</h3><p>本站统计页面加载和公开档案打开次数，使用每日更换的随机标识估算访客数。启用浏览器的「请勿跟踪」或全球隐私控制可退出统计。</p><h3>如何补充</h3><p>点「我要投稿」或在公开档案中点「补充进展」，提交给站长审核。选择本机编辑器则仅保存在当前浏览器。请在清除浏览器数据前导出备份。公开分享前请隐去无关个人信息。</p><div class="actions"><button id="goManage" class="secondary">管理本机记录</button></div>');
+ show('<h2 id="modalTitle">关于酒花档案</h2><p>把散落在声明、报道和判决里的精酿圈争议按时间串起来。缺少发生年份的档案标为「年份待核」，按材料顺序展示。首页日期取争议起始时间，时间线里也收录更早的背景。插画只用来区分主题。</p><h3>如何读档案</h3><p>每条进展都标出信息来源。公开指控代表提出者的说法，「已有回应」只表示记录了回应。结果以列出的公开材料为限，未必覆盖最新进展。</p><h3>访问统计</h3><p>本站统计页面加载和公开档案打开次数，使用每日更换的随机标识估算访客数。启用浏览器的「请勿跟踪」或全球隐私控制可退出统计。</p><h3>如何补充</h3><p>点「我要投稿」或在公开档案中点「补充进展」，提交给站长审核。选择本机编辑器则仅保存在当前浏览器。请在清除浏览器数据前导出备份。公开分享前请隐去无关个人信息。</p><div class="actions"><button id="goManage" class="secondary">管理本机记录</button></div>');
  $('#goManage').onclick=manage
 };
 function save(list){try{localStorage.setItem(key,JSON.stringify(list));local=list;return true}catch{alert('本机储存空间不足或浏览器禁用了本地存储，记录未保存。');return false}}
@@ -267,7 +271,7 @@ function track(event=''){
 }
 async function start(){
  track();
- try{const res=await fetch('events.json?v=inbox1',{cache:'no-cache'});data=await res.json();if(!data.every(check))throw Error()}catch{$('#rows').textContent='档案加载失败，请刷新页面。';return}
+ try{const res=await fetch('events.json?v=design1',{cache:'no-cache'});data=await res.json();if(!data.every(check))throw Error()}catch{$('#rows').textContent='档案加载失败，请刷新页面。';return}
  try{local=JSON.parse(localStorage.getItem(key)||'[]').filter(e=>check(e)&&!data.some(b=>b.id===e.id&&(!e.revision||b.revision===e.revision)))}catch{notify('本机记录不可用')}
  try{
   const items=await InboxUI.request('archive',{signal:AbortSignal.timeout(4500)});
@@ -347,7 +351,7 @@ function caseEditor(e,append=false){
  obj.steps=[];obj.sources=[];
  for(const row of list.children){
  const val=k=>row.querySelector('.'+k).value.trim();
- if(!validDate(val('day')))return fail('日期无效，请填写真实的年份、年月或年月日，如 2026-04-17。',row.querySelector('.day'));
+ if(!caseDate(val('day')))return fail('日期无效，请填写真实的年份、年月或年月日，如 2026-04-17。',row.querySelector('.day'));
  for(const k of ['who','what'])if(!val(k))return fail('请填写进展内容和发声方。',row.querySelector('.'+k));
  if(!validURL(sourceURL(val('url'))))return fail('请附上 http 或 https 开头的公开链接。',row.querySelector('.url'));
  let index=obj.sources.findIndex(x=>x[1]===val('url'));
@@ -358,9 +362,9 @@ function caseEditor(e,append=false){
  obj.steps.push([val('day'),val('kind'),val('who'),val('what'),index])
  }
  if(!obj.steps.length)return fail('至少添加一条带来源的进展。');
- obj.steps.sort((a,b)=>a[0].localeCompare(b[0]));
+ obj.steps.sort((a,b)=>Number(b[0]===undated)-Number(a[0]===undated)||a[0].localeCompare(b[0]));
  obj.date=obj.date||obj.steps[0][0];
- if(!validDate(obj.date))return fail('请检查争议开始时间。',form.elements.date);
+ if(!caseDate(obj.date))return fail('请检查争议开始时间。',form.elements.date);
  for(const src of obj.sources)if(!src[0])src[0]=new URL(sourceURL(src[1])).hostname;
  obj.sources.push(...extras.filter(x=>!obj.sources.some(y=>x[1]===y[1])));
  obj.type='圈内争议';obj.id=e?.id||'note-'+crypto.randomUUID();obj.revision=crypto.randomUUID();obj.art=e?.art??5;

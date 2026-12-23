@@ -231,3 +231,5 @@ footer.wrap{flex-wrap:wrap}
 #report :is(th,td):first-child{text-align:left}
 #report tbody tr:first-child{background:#ffead7;font-weight:700}
 #report ol{padding-left:1.6em}
+.photos.comparisons{grid-template-columns:1fr;gap:22px}
+.comparisons figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px}

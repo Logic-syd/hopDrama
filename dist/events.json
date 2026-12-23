@@ -146,6 +146,175 @@
     ]
   },
   {
+    "type": "圈内争议",
+    "place": "",
+    "id": "sheng-qixi-glass-illustration",
+    "date": "年份待核",
+    "brands": [
+      "山乘酿造",
+      "牛啤堂"
+    ],
+    "status": "已有回应",
+    "topic": "插画使用",
+    "art": 2,
+    "evidenceDir": "design",
+    "title": "山乘七夕海报被指挪用酒杯插画，署名「山乘酿造」的账号致歉",
+    "summary": "一名自称绘制者的用户说，为牛啤堂小红书画的酒杯出现在山乘七夕海报上。署名「山乘酿造」的账号回复称「确实存在抄袭情况」，并向设计师道歉。",
+    "detail": "回复称品牌已删除笔记，有评论者质疑是平台在收到举报后删除。现有截图没有平台通知，无法确认删除方式。两张截图只显示相对时间，七夕年份、原海报和插画首发帖仍待核实。",
+    "sources": [
+      [
+        "合肥精酿指北 · 绘制者留言截图",
+        "./evidence/design/sheng-illustrator.png"
+      ],
+      [
+        "合肥精酿指北 · 署名品牌账号回复截图",
+        "./evidence/design/sheng-reply.png"
+      ]
+    ],
+    "steps": [
+      [
+        "年份待核",
+        "质疑",
+        "自称绘制者的用户",
+        "留言者称酒杯插画是自己为牛啤堂小红书画的，质疑山乘直接使用了这张图，也对海报文案表示不满。",
+        0
+      ],
+      [
+        "年份待核",
+        "回应",
+        "署名「山乘酿造」的账号",
+        "该账号称，向市场同事核实后确认七夕海报有设计元素抄袭，已删除相关笔记、批评有关人员，并就审核疏忽和文案造成的影响致歉。",
+        1
+      ]
+    ],
+    "evidence": [
+      {
+        "date": "年份待核",
+        "kind": "质疑",
+        "credit": "后续帖截图 · 个人信息已遮挡",
+        "images": [
+          [
+            "sheng-illustrator.png",
+            "绘制者留言及跟帖"
+          ]
+        ]
+      },
+      {
+        "date": "年份待核",
+        "kind": "回应",
+        "credit": "后续帖截图 · 个人信息已遮挡",
+        "images": [
+          [
+            "sheng-reply.png",
+            "署名品牌账号的回复及评论者对删除方式的质疑"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "type": "圈内争议",
+    "place": "",
+    "id": "fangyuan-hunt-trait-art",
+    "date": "年份待核",
+    "brands": [
+      "方圆酿造",
+      "猎杀：对决"
+    ],
+    "status": "待回应",
+    "topic": "插画使用",
+    "art": 3,
+    "evidenceDir": "design",
+    "title": "方圆酿造宣传图被指与《猎杀：对决》特质插画相似",
+    "summary": "一篇公众号文章质疑方圆酿造的宣传图使用了游戏插画。从「不说」到「脑洞大开」，五张图都能在《猎杀：对决》的特质图鉴中找到构图相近的作品。",
+    "detail": "来稿没有原始设计文件或授权记录，仅凭构图相似无法判断是否侵权。原文发布日期和方圆酿造是否回应仍待核实。",
+    "sources": [
+      [
+        "公众号文章 · 来稿所附链接，原文待核",
+        "https://mp.weixin.qq.com/s/Q1eS7W4PJp_cgyBRYfAmlw"
+      ],
+      [
+        "Hunt Almanac · Bloodless",
+        "https://hunt.innerpulse.net/traits/bloodless/"
+      ],
+      [
+        "Hunt Almanac · Poacher",
+        "https://hunt.innerpulse.net/traits/poacher/"
+      ],
+      [
+        "Hunt Almanac · Vigilant",
+        "https://hunt.innerpulse.net/traits/vigilant/"
+      ],
+      [
+        "Hunt Almanac · Fanning",
+        "https://hunt.innerpulse.net/traits/fanning/"
+      ],
+      [
+        "Hunt Almanac · Levering",
+        "https://hunt.innerpulse.net/traits/levering/"
+      ],
+      [
+        "Ina Koos 作品集，特质插画创作背景",
+        "https://ikoos.artstation.com/projects/lV4yVo"
+      ],
+      [
+        "游戏官网，特质名称及机制",
+        "https://www.huntshowdown.com/player-guide/wiki"
+      ]
+    ],
+    "steps": [
+      [
+        "年份待核",
+        "质疑",
+        "公众号文章",
+        "文章把署为方圆酿造的宣传图和游戏界面并列，质疑宣传图中人物、眼睛和器官等图案的出处。",
+        0
+      ],
+      [
+        "年份待核",
+        "背景",
+        "五组插画对照",
+        "以「不说」为例，两图都画了正面人像和穿过嘴部的线条，Bloodless 两侧还画有手掌。左图来自宽度仅 94 像素的文章长截图，放大后部分细节模糊。",
+        1
+      ]
+    ],
+    "evidence": [
+      {
+        "date": "年份待核",
+        "kind": "背景",
+        "credit": "左为文章配图，右为 Hunt Almanac 图鉴",
+        "images": [
+          [
+            "pair-1.png",
+            "「不说」与 Bloodless · 正面人像与口部穿刺",
+            1
+          ],
+          [
+            "pair-2.png",
+            "「不听」与 Poacher · 双耳之间横穿金属杆",
+            2
+          ],
+          [
+            "pair-3.png",
+            "「不看」与 Vigilant · 眼睑四角向外拉伸",
+            3
+          ],
+          [
+            "pair-4.png",
+            "「心花怒放」与 Fanning · 心脏与放射状线束",
+            4
+          ],
+          [
+            "pair-5.png",
+            "「脑洞大开」与 Levering · 脑部与斜向线束",
+            5
+          ]
+        ],
+        "comparison": true
+      }
+    ]
+  },
+  {
     "place": "浙江嵊州",
     "type": "圈内争议",
     "brands": [

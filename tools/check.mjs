@@ -14,7 +14,7 @@ function date(v) {
   return Number.isFinite(Date.parse(full))&&new Date(full).toISOString().slice(0,10)===full;
 }
 function url(v){
-  if(/^\.\/(?:somad-trek-note\.html|evidence\/pseudo-sue\/message\.png|evidence\/sheng\/notes\.html|evidence\/medisn\/(?:0[1-5]\.png|testimony\.html))$/.test(v)){
+  if(/^\.\/(?:somad-trek-note\.html|evidence\/design\/sheng-(?:illustrator|reply)\.png|evidence\/pseudo-sue\/message\.png|evidence\/sheng\/notes\.html|evidence\/medisn\/(?:0[1-5]\.png|testimony\.html))$/.test(v)){
     return readFileSync(new URL('../dist/'+v,import.meta.url)).length>0
   }
   try{return text(v)&&['https:','http:'].includes(new URL(v).protocol)}catch{return false}
@@ -24,7 +24,7 @@ for(const [i,e] of events.entries()){
   const ok=(v,msg)=>assert(v,'第 '+(i+1)+' 条 '+(e?.id??'')+' | '+msg);
   ok(text(e?.id)&&/^[a-z0-9-]+$/.test(e.id)&&!ids.has(e.id),'编号为空、无效或重复');
   ids.add(e.id);
-  ok(date(e.date),'日期无效');
+  ok(date(e.date)||(e.type==='圈内争议'&&e.date==='年份待核'),'日期无效');
   ok(['厂牌动态','资本并购','节展活动','赛事奖项','圈内争议','行业标准'].includes(e.type),'未知分类');
   ok(text(e.title)&&text(e.summary)&&typeof e.detail==='string'&&typeof e.place==='string','检查标题、摘要、详情与地点');
   ok(Array.isArray(e.brands)&&e.brands.every(text),'相关方需为字符串数组');
@@ -38,9 +38,9 @@ for(const [i,e] of events.entries()){
   let previous='';
   for(const [j,s] of e.steps.entries()){
     const at='进展 '+(j+1)+' | ';
-    ok(Array.isArray(s)&&s.length===5&&date(s[0])&&s.slice(1,4).every(text),at+'日期或字段无效');
-    ok(s[0]>=previous,at+'需按时间正序');
-    previous=s[0];
+    ok(Array.isArray(s)&&s.length===5&&(date(s[0])||s[0]==='年份待核')&&s.slice(1,4).every(text),at+'日期或字段无效');
+    if(s[0]!=='年份待核')ok(s[0]>=previous,at+'需按时间正序');
+    if(s[0]!=='年份待核')previous=s[0];
     ok(Number.isInteger(s[4])&&s[4]>=0&&s[4]<e.sources.length,at+'来源索引越界');
     steps++;
   }

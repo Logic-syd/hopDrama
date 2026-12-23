@@ -98,7 +98,7 @@ const InboxUI=(()=>{
     entry=events.find(e=>e.id===item.target);
     if(!entry)continue;
     step[4]=entry.sources.push(source)-1;
-    entry.steps.push(step);entry.steps.sort((a,b)=>a[0].localeCompare(b[0]));
+    entry.steps.push(step);entry.steps.sort((a,b)=>Number(b[0]==='年份待核')-Number(a[0]==='年份待核')||a[0].localeCompare(b[0]));
    }else{
     if(events.some(e=>e.id===id))continue;
     entry={id,type:'圈内争议',date:item.date,place:'',brands,title:item.title,summary:item.text.slice(0,120)+(item.text.length>120?'…':''),
