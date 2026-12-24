@@ -1,7 +1,8 @@
 'use strict';
 const InboxUI=(()=>{
  const escape=s=>String(s??'').replace(/[<>&"']/g,c=>'&#'+c.charCodeAt(0)+';');
- const statuses=['待回应','已有回应','已和解','已有判决','观点交锋','已开庭'];
+ const statuses=['待回应','已有回应','已有后续','观点交锋'];
+ const normalizeStatus=value=>['已和解','已有判决','已开庭'].includes(value)?'已有后续':value;
  function fields(events,item={},review=false){
   const options=events.filter(e=>e.type==='圈内争议'&&e.id!=='reader-'+item.id).map(e=>
    '<option value="'+escape(e.id)+'" '+(e.id===item.target?'selected':'')+'>'+escape(e.title)+'</option>').join('');
@@ -12,7 +13,7 @@ const InboxUI=(()=>{
    '<label>事件经过<textarea required name="text" maxlength="3000" rows="5" placeholder="谁提出了什么？有哪些回应？请区分亲历、转述和猜测。">'+escape(item.text)+'</textarea></label>'+
    '<label>材料来源<input required name="source" maxlength="100" placeholder="如厂牌公告、酒友亲历、小红书截图" value="'+escape(item.source)+'"></label>'+
    '<label>公开原文链接（有截图可留空）<input type="url" name="url" maxlength="1500" placeholder="https://…" value="'+escape(item.url)+'"></label>'+
-   (review?'<label>新档案状态（补充进展保留原状态）<select name="status">'+statuses.map(s=>'<option '+(s===item.status?'selected':'')+'>'+s+'</option>').join('')+'</select></label>':'');
+   (review?'<label>新档案状态（补充进展保留原状态）<select name="status">'+statuses.map(s=>'<option '+(s===normalizeStatus(item.status)?'selected':'')+'>'+s+'</option>').join('')+'</select></label>':'');
  }
  async function request(path,options={}){
   const res=await fetch('./api/'+path,{cache:'no-store',...options});
@@ -102,11 +103,11 @@ const InboxUI=(()=>{
    }else{
     if(events.some(e=>e.id===id))continue;
     entry={id,type:'圈内争议',date:item.date,place:'',brands,title:item.title,summary:item.text.slice(0,120)+(item.text.length>120?'…':''),
-     status:item.status,topic:'读者投稿',detail:'以下为读者提供的材料，已由站长审核。',sources:[source],steps:[step]};
+     status:normalizeStatus(item.status),topic:'读者投稿',detail:'以下为读者提供的材料，已由站长审核。',sources:[source],steps:[step]};
     events.push(entry);
    }
    if(photos.length)(entry.readerPhotos??=[]).push({index:step[4],photos});
   }
  }
- return {request,fields,compose,merge,escape};
+ return {request,fields,compose,merge,escape,statuses,normalizeStatus};
 })();

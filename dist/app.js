@@ -30,8 +30,8 @@ const dateTag=d=>d===undated?'<span>年份待核</span>':'<time datetime="'+esc(
 const yearOf=e=>e.date===undated?undated:e.date.slice(0,4);
 const isCase=e=>e.type==='圈内争议';
 const all=()=>[...local,...data.filter(e=>!local.some(x=>x.id===e.id))];
-const statuses=['待回应','已有回应','已和解','已有判决','观点交锋','已开庭'];
-const statusOf=e=>e.status||'待回应';
+const {statuses,normalizeStatus}=InboxUI;
+const statusOf=e=>normalizeStatus(e.status)||'待回应';
 let cases=true;
 const section=()=>all().filter(e=>isCase(e)===cases);
 const isBase=e=>data.some(x=>x.id===e.id);
@@ -51,7 +51,7 @@ function switchView(flag,clear=true){
 }
 function drawCats(){
  const list=cases?['全部',...statuses.filter(st=>section().some(e=>statusOf(e)===st))]:types.filter(t=>t!=='圈内争议');
- const cards={待回应:'search',已有回应:'talk',已和解:'deal',已有判决:'file',观点交锋:'fest',已开庭:'file'};
+ const cards={待回应:'search',已有回应:'talk',已有后续:'file',观点交锋:'fest'};
  const box=$('#categories');
  if(!list.includes(type))type='全部';
  if(box.dataset.items===list.join('|'))return;
@@ -67,10 +67,10 @@ function validURL(url){try{return ['http:','https:'].includes(new URL(url).proto
 function validDate(s){if(!/^\d{4}(-\d{2}(-\d{2})?)?$/.test(s))return false;
  const d=s.length===4?s+'-01-01':s.length===7?s+'-01':s;
  return !isNaN(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d}
-function check(e){return e&&(!e.status||statuses.includes(e.status))&&(!e.steps||Array.isArray(e.steps)&&e.steps.every(x=>Array.isArray(x)&&x.length===5&&x.slice(0,4).every(v=>typeof v==='string')&&caseDate(x[0])&&Number.isInteger(x[4])&&e.sources?.[x[4]]))&&(!e.topic||typeof e.topic==='string')&&/^[a-z0-9-]+$/.test(e.id)&&typeof e.id==='string'&&typeof e.date==='string'&&(isCase(e)?caseDate(e.date):validDate(e.date))&&types.slice(1).includes(e.type)&&['title','summary','detail','place'].every(k=>typeof e[k]==='string')&&e.title.trim()&&e.summary.trim()&&Array.isArray(e.brands)&&e.brands.every(b=>typeof b==='string')&&Array.isArray(e.sources)&&e.sources.length&&e.sources.every(s=>Array.isArray(s)&&s.length===2&&s.every(v=>typeof v==='string')&&validURL(sourceURL(s[1])))}
+function check(e){return e&&(!e.status||statuses.includes(statusOf(e)))&&(!e.steps||Array.isArray(e.steps)&&e.steps.every(x=>Array.isArray(x)&&x.length===5&&x.slice(0,4).every(v=>typeof v==='string')&&caseDate(x[0])&&Number.isInteger(x[4])&&e.sources?.[x[4]]))&&(!e.topic||typeof e.topic==='string')&&/^[a-z0-9-]+$/.test(e.id)&&typeof e.id==='string'&&typeof e.date==='string'&&(isCase(e)?caseDate(e.date):validDate(e.date))&&types.slice(1).includes(e.type)&&['title','summary','detail','place'].every(k=>typeof e[k]==='string')&&e.title.trim()&&e.summary.trim()&&Array.isArray(e.brands)&&e.brands.every(b=>typeof b==='string')&&Array.isArray(e.sources)&&e.sources.length&&e.sources.every(s=>Array.isArray(s)&&s.length===2&&s.every(v=>typeof v==='string')&&validURL(sourceURL(s[1])))}
 const pinned=e=>isCase(e)&&data.some(item=>item.id===e.id&&item.pinned===true);
 function meta(e){
- if(isCase(e))return '<div class="meta">'+(pinned(e)?'<span class="tag pinned">置顶</span>':'')+dateTag(e.date)+'<span class="tag t'+[3,0,5,1,4,2][statuses.indexOf(statusOf(e))]+'">'+statusOf(e)+'</span><span class="topic">'+esc(e.topic||'圈内争议')+'</span>'+(isLocal(e)?'<span class="private">本机</span>':'')+'</div>';
+ if(isCase(e))return '<div class="meta">'+(pinned(e)?'<span class="tag pinned">置顶</span>':'')+dateTag(e.date)+'<span class="tag t'+[3,0,1,4][statuses.indexOf(statusOf(e))]+'">'+statusOf(e)+'</span><span class="topic">'+esc(e.topic||'圈内争议')+'</span>'+(isLocal(e)?'<span class="private">本机</span>':'')+'</div>';
  const a=artwork[types.indexOf(e.type)];return '<div class="meta"><time datetime="'+esc(e.date)+'">'+esc(e.date.replaceAll('-','.'))+'</time><span class="tag t'+a+'">'+esc(e.type)+'</span>'+(e.place?'<span class="loc"><i>'+icon('pin')+'</i>'+esc(e.place)+'</span>':'')+(isLocal(e)?'<span class="private">本机</span>':'')+'</div>'}
 function eventHtml(e){
  const art=Number.isInteger(e.art)&&e.art>=0&&e.art<6?e.art:artwork[types.indexOf(e.type)];
@@ -83,7 +83,7 @@ function setBrand(s){dismiss();filtersOff();brand=s;render();$('.tools').scrollI
 function render(){
  drawCats();
  const kw=simplify(query.value.trim());
- const items=section().filter(e=>(!onlyLocal||isLocal(e))&&(!brand||e.brands.includes(brand))&&(type==='全部'||(cases?statusOf(e):e.type)===type)&&(!kw||simplify([e.date,e.type,e.place,e.title,e.summary,e.detail,e.reminder,e.sourceNote?.title,e.sourceNote?.text,e.topic,e.status,...(e.steps||[]).flatMap(step=>step.slice(0,4)),...e.sources.map(src=>src[0]),...e.brands].join(' ')).includes(kw))).sort((a,b)=>Number(pinned(b))-Number(pinned(a))||Number(b.date===undated)-Number(a.date===undated)||(asc?1:-1)*a.date.localeCompare(b.date));
+ const items=section().filter(e=>(!onlyLocal||isLocal(e))&&(!brand||e.brands.includes(brand))&&(type==='全部'||(cases?statusOf(e):e.type)===type)&&(!kw||simplify([e.date,e.type,e.place,e.title,e.summary,e.detail,e.reminder,e.sourceNote?.title,e.sourceNote?.text,e.topic,e.status,isCase(e)?statusOf(e):undefined,...(e.steps||[]).flatMap(step=>step.slice(0,4)),...e.sources.map(src=>src[0]),...e.brands].join(' ')).includes(kw))).sort((a,b)=>Number(pinned(b))-Number(pinned(a))||Number(b.date===undated)-Number(a.date===undated)||(asc?1:-1)*a.date.localeCompare(b.date));
  const years=[...new Set(items.map(yearOf))].sort((a,b)=>
   Number(a===undated)-Number(b===undated)||(asc?a-b:b-a));
  if(!years.includes(year))year='';
@@ -164,7 +164,7 @@ function caseView(e){
  const order=e.steps?.length>1?'<button id="timeline-order" type="button" aria-controls="timeline"><i>'+icon('sort')+'</i><span></span></button>':'';
  const steps=(e.steps||[]).map(([d,kind,who,what,n])=>'<li tabindex="-1"><div class="entry">'+dateTag(d)+'<b>'+esc(kind)+'</b></div><strong>'+esc(who)+'</strong><p>'+esc(what)+'</p>'+sourceLink(e.sources[n],n+1)+evidenceHtml(e,d,kind,who,n)+'</li>').join('');
  const reminder=e.reminder?'<section class="outcome reminder"><b>给同行的提醒</b><p>'+esc(e.reminder)+'</p></section>':'';
- return reminder+'<section class="outcome"><b>'+(e.status==='观点交锋'?'分歧在哪':'目前记录到的结果')+'</b><p>'+esc(e.detail||e.summary)+'</p>'+(steps?'<button class="link" id="latest">查看最新进展'+(e.steps.at(-1)[0]===undated?'':' · '+e.steps.at(-1)[0].replaceAll('-','.'))+' ↓</button>':'')+'</section><div class="caseTitle"><h3>事件时间线</h3>'+order+'<button class="link" id="append">补充进展</button></div>'+(steps?'<ol class="steps" id="timeline">'+steps+'</ol>':'')
+ return reminder+'<section class="outcome"><b>'+(e.status==='观点交锋'?'分歧在哪':'目前进展')+'</b><p>'+esc(e.detail||e.summary)+'</p>'+(steps?'<button class="link" id="latest">查看最新进展'+(e.steps.at(-1)[0]===undated?'':' · '+e.steps.at(-1)[0].replaceAll('-','.'))+' ↓</button>':'')+'</section><div class="caseTitle"><h3>事件时间线</h3>'+order+'<button class="link" id="append">补充进展</button></div>'+(steps?'<ol class="steps" id="timeline">'+steps+'</ol>':'')
 }
 function route(){
  if(!location.hash.startsWith('#event/')){if(dlg.open)dlg.close();return}
@@ -200,7 +200,7 @@ $('#brands').onclick=()=>{
  $$('.index button').forEach((b,i)=>b.onclick=()=>setBrand(names[i][0]))
 };
 $('#about').onclick=()=>{
- show('<h2 id="modalTitle">关于酒花档案</h2><p>把散落在声明、报道和判决里的精酿圈争议按时间串起来。缺少发生年份的档案标为「年份待核」，按材料顺序展示。首页日期取争议起始时间，时间线里也收录更早的背景。插画只用来区分主题。</p><h3>如何读档案</h3><p>每条进展都标出信息来源。公开指控代表提出者的说法，「已有回应」只表示记录了回应。结果以列出的公开材料为限，未必覆盖最新进展。</p><h3>访问统计</h3><p>本站统计页面加载和公开档案打开次数，使用每日更换的随机标识估算访客数。启用浏览器的「请勿跟踪」或全球隐私控制可退出统计。</p><h3>如何补充</h3><p>点「我要投稿」或在公开档案中点「补充进展」，提交给站长审核。选择本机编辑器则仅保存在当前浏览器。请在清除浏览器数据前导出备份。公开分享前请隐去无关个人信息。</p><div class="actions"><button id="goManage" class="secondary">管理本机记录</button></div>');
+ show('<h2 id="modalTitle">关于酒花档案</h2><p>把散落在声明、报道和判决里的精酿圈争议按时间串起来。缺少发生年份的档案标为「年份待核」，按材料顺序展示。首页日期取争议起始时间，时间线里也收录更早的背景。插画只用来区分主题。</p><h3>如何读档案</h3><p>每条进展都标出信息来源。「待回应」表示尚未收录当事方回应，「已有回应」表示已记录相关答复。「已有后续」包括开庭、判决、和解等进展，案件是否结束请看时间线。「观点交锋」记录各方对同一问题的不同看法。公开指控代表提出者的说法。</p><h3>访问统计</h3><p>本站统计页面加载和公开档案打开次数，使用每日更换的随机标识估算访客数。启用浏览器的「请勿跟踪」或全球隐私控制可退出统计。</p><h3>如何补充</h3><p>点「我要投稿」或在公开档案中点「补充进展」，提交给站长审核。选择本机编辑器则仅保存在当前浏览器。请在清除浏览器数据前导出备份。公开分享前请隐去无关个人信息。</p><div class="actions"><button id="goManage" class="secondary">管理本机记录</button></div>');
  $('#goManage').onclick=manage
 };
 function save(list){try{localStorage.setItem(key,JSON.stringify(list));local=list;return true}catch{alert('本机储存空间不足或浏览器禁用了本地存储，记录未保存。');return false}}
@@ -306,7 +306,7 @@ function track(event=''){
 }
 async function start(){
  track();
- try{const res=await fetch('events.json?v=meixi3',{cache:'no-cache'});data=await res.json();if(!data.every(check))throw Error()}catch{$('#rows').textContent='档案加载失败，请刷新页面。';return}
+ try{const res=await fetch('events.json?v=status4',{cache:'no-cache'});data=await res.json();if(!data.every(check))throw Error()}catch{$('#rows').textContent='档案加载失败，请刷新页面。';return}
  try{local=JSON.parse(localStorage.getItem(key)||'[]').filter(e=>check(e)&&!data.some(b=>b.id===e.id&&(!e.revision||b.revision===e.revision)))}catch{notify('本机记录不可用')}
  try{
   const items=await InboxUI.request('archive',{signal:AbortSignal.timeout(4500)});
@@ -317,7 +317,7 @@ async function start(){
 start()
 function caseEditor(e,append=false){
  const title=append?'补充进展':e?'编辑争议':'记录争议';
- const typesOfStep=['起因','背景','质疑','回应','进展','讨论','观点','起诉','开庭','和解','结果','更正'];
+ const typesOfStep=['起因','背景','质疑','回应','进展','讨论','观点','起诉','开庭','判决','和解','结果','更正'];
  const options=(xs,v)=>(v&&!xs.includes(v)?[...xs,v]:xs).map(t=>'<option'+(t===v?' selected':'')+'>'+esc(t)+'</option>').join('');
  const originalSteps=e?.steps||[];
  const extras=e?.sources.filter((src,i)=>!originalSteps.some(x=>x[4]===i))||[];
@@ -328,7 +328,7 @@ function caseEditor(e,append=false){
  '<div class="pair"><label>争议开始时间<input name="date" placeholder="默认取第一条进展" value="'+esc(e?.date)+'"></label><label>议题<input name="topic" maxlength="24" placeholder="如酒标设计" value="'+esc(e?.topic)+'"></label></div>'+
  '<div class="pair"><label>相关方<input name="brands" placeholder="用逗号分隔" value="'+esc(e?.brands.join('，'))+'"></label><label>地点（选填）<input name="place" value="'+esc(e?.place)+'"></label></div></div></details>'+
  '<div id="steps"></div><button type="button" class="secondary" id="moreStep">添加一条进展</button>'+
- '<label>当前状态<select name="status">'+options(statuses,e?.status)+'</select></label>'+
+ '<label>当前状态<select name="status">'+options(statuses,normalizeStatus(e?.status))+'</select></label>'+
  '<label>目前的结果或仍待确认的事<textarea rows="2" name="detail" placeholder="例如：目前只查到厂牌的回应">'+esc(e?.detail)+'</textarea></label>'+
  '<span role="alert" class="warn"></span><div class="actions"><button type="submit" class="primary">保存到本机</button><button type="button" id="cancel" class="secondary">取消</button></div></form>');
  const form=$('form'),list=$('#steps');

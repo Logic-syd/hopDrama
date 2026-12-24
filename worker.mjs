@@ -6,7 +6,7 @@ const json = (body,status=200) => Response.json(body,{status,headers});
 function requireThat(ok,message='材料格式有误，请检查后再试。',status=400){
   if(!ok) throw json({error:message},status);
 }
-const statuses=['待回应','已有回应','已和解','已有判决','观点交锋','已开庭'];
+const statuses=['待回应','已有回应','已有后续','观点交锋'];
 const publicIds=new Set(events.map(e=>e.id));
 const dayNumber=()=>Math.floor((Date.now()+8*3600000)/86400000);
 const baseIds=new Set(events.filter(e=>e.type==='圈内争议').map(e=>e.id));
@@ -26,7 +26,8 @@ function entry(form){
     const link=URL.canParse(url)&&new URL(url);
     requireThat(link && ['http:','https:'].includes(link.protocol) && !link.username && !link.password,'请填写公开的 HTTP(S) 原文链接。');
   }
-  const status=field('status',10)||'待回应';
+  const value=field('status',10)||'待回应';
+  const status=['已和解','已有判决','已开庭'].includes(value)?'已有后续':value;
   requireThat(statuses.includes(status));
   const target=field('target',160);
   requireThat(!target||/^[a-z0-9-]+$/.test(target));
