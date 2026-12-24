@@ -84,7 +84,8 @@ function render(){
  drawCats();
  const kw=simplify(query.value.trim());
  const items=section().filter(e=>(!onlyLocal||isLocal(e))&&(!brand||e.brands.includes(brand))&&(type==='全部'||(cases?statusOf(e):e.type)===type)&&(!kw||simplify([e.date,e.type,e.place,e.title,e.summary,e.detail,e.reminder,e.sourceNote?.title,e.sourceNote?.text,e.topic,e.status,...(e.steps||[]).flatMap(step=>step.slice(0,4)),...e.sources.map(src=>src[0]),...e.brands].join(' ')).includes(kw))).sort((a,b)=>Number(pinned(b))-Number(pinned(a))||Number(b.date===undated)-Number(a.date===undated)||(asc?1:-1)*a.date.localeCompare(b.date));
- const years=[...new Set(items.map(yearOf))];
+ const years=[...new Set(items.map(yearOf))].sort((a,b)=>
+  Number(a===undated)-Number(b===undated)||(asc?a-b:b-a));
  if(!years.includes(year))year='';
  const visible=items.filter(e=>!year||yearOf(e)===year);
  $$('#categories button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.type===type));
