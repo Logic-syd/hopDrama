@@ -128,10 +128,42 @@ function evidenceHtml(e,date,kind,who,n){
  }).join('');
  return '<div class="evidence"><div class="credit">'+esc(group.credit)+' · 点击图片放大</div><div class="photos'+(group.comparison?' comparisons':group.longImage?' long-image':'')+'">'+pictures+'</div></div>'
 }
+const timelineKey='hop-timeline-order';
+let newestFirst=false;
+try{newestFirst=localStorage.getItem(timelineKey)==='desc'}catch{}
+function setupTimeline(){
+ const list=$('.steps');
+ if(!list)return;
+ const latest=list.lastElementChild;
+ $('#latest').onclick=()=>{
+  latest.focus({preventScroll:true});
+  latest.scrollIntoView({block:'start'});
+ };
+ const toggle=$('#timeline-order');
+ if(!toggle)return;
+ function reverse(){
+  list.replaceChildren(...Array.from(list.children).reverse());
+ }
+ function label(){
+  toggle.querySelector('span').textContent=newestFirst?'正序看':'倒序看';
+  toggle.title=newestFirst?'切换为最早进展在前':'切换为最新进展在前';
+  toggle.setAttribute('aria-label',toggle.querySelector('span').textContent+'，'+toggle.title);
+  toggle.classList.toggle('reverse',newestFirst);
+ }
+ if(newestFirst)reverse();
+ label();
+ toggle.onclick=()=>{
+  newestFirst=!newestFirst;
+  reverse();
+  label();
+  try{localStorage.setItem(timelineKey,newestFirst?'desc':'asc')}catch{}
+ };
+}
 function caseView(e){
+ const order=e.steps?.length>1?'<button id="timeline-order" type="button" aria-controls="timeline"><i>'+icon('sort')+'</i><span></span></button>':'';
  const steps=(e.steps||[]).map(([d,kind,who,what,n])=>'<li tabindex="-1"><div class="entry">'+dateTag(d)+'<b>'+esc(kind)+'</b></div><strong>'+esc(who)+'</strong><p>'+esc(what)+'</p>'+sourceLink(e.sources[n],n+1)+evidenceHtml(e,d,kind,who,n)+'</li>').join('');
  const reminder=e.reminder?'<section class="outcome reminder"><b>给同行的提醒</b><p>'+esc(e.reminder)+'</p></section>':'';
- return reminder+'<section class="outcome"><b>'+(e.status==='观点交锋'?'分歧在哪':'目前记录到的结果')+'</b><p>'+esc(e.detail||e.summary)+'</p>'+(steps?'<button class="link" id="latest">查看最后一条进展'+(e.steps.at(-1)[0]===undated?'':' · '+e.steps.at(-1)[0].replaceAll('-','.'))+' ↓</button>':'')+'</section><div class="caseTitle"><h3>事件时间线</h3><button class="link" id="append">补充进展</button></div>'+(steps?'<ol class="steps">'+steps+'</ol>':'')
+ return reminder+'<section class="outcome"><b>'+(e.status==='观点交锋'?'分歧在哪':'目前记录到的结果')+'</b><p>'+esc(e.detail||e.summary)+'</p>'+(steps?'<button class="link" id="latest">查看最新进展'+(e.steps.at(-1)[0]===undated?'':' · '+e.steps.at(-1)[0].replaceAll('-','.'))+' ↓</button>':'')+'</section><div class="caseTitle"><h3>事件时间线</h3>'+order+'<button class="link" id="append">补充进展</button></div>'+(steps?'<ol class="steps" id="timeline">'+steps+'</ol>':'')
 }
 function route(){
  if(!location.hash.startsWith('#event/')){if(dlg.open)dlg.close();return}
@@ -151,10 +183,7 @@ function route(){
  (remaining.length?'<h3>资料来源</h3>'+remaining.map(src=>sourceLink(src,e.sources.indexOf(src)+1)).join(''):'')+
  (e.brands.length?'<h3>'+(isCase(e)?'相关方':'相关厂牌')+'</h3><div class="sub">'+e.brands.map(b=>'<button>'+esc(b)+'</button>').join('')+'</div>':'')+
  '<div class="actions">'+(isLocal(e)?'<button id="edit" class="primary">编辑记录</button><button id="delete" class="secondary">'+(isBase(e)?'恢复原版':'删除')+'</button><span class="hint">改动仅存本机</span>':share)+'</div>');
- if($('#latest'))$('#latest').onclick=()=>{
-  const last=$('.steps li:last-child');
-  last.focus({preventScroll:true});last.scrollIntoView({block:'start'})
- };
+ setupTimeline();
  if($('#append'))$('#append').onclick=()=>isBase(e)?InboxUI.compose(data,e,show,route,()=>caseEditor(e,true)):caseEditor(e,true);
  $$('.sub button').forEach(b=>b.onclick=()=>setBrand(b.textContent));
  if($('#copy'))$('#copy').onclick=async ev=>{const btn=ev.currentTarget;try{await navigator.clipboard.writeText(location.href);btn.textContent='链接已复制'}catch{btn.outerHTML='<input aria-label="复制链接" readonly value="'+esc(location.href)+'">';$('.actions input').select()}};
