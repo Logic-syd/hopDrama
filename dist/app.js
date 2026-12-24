@@ -23,7 +23,7 @@ const artwork=[0,2,4,1,0,3,5],catIcons=['all','factory','deal','fest','cup','tal
 const query=$('#query'),dlg=$('dialog'),inside=$('#inside'),key='hop-archive.v1';
 let data=[],local=[],type='全部',year='',brand='',asc=false,onlyLocal=false,toastTimer;
 const esc=s=>String(s??'').replace(/[<>&"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const simplify=s=>s.toLowerCase().replace(/[\s-]/g,'').replace(/[×＊]/g,'x');
+const simplify=s=>s.toLowerCase().replaceAll('小帕','小啪').replace(/[\s-]/g,'').replace(/[×＊]/g,'x');
 const undated='年份待核';
 const caseDate=d=>d===undated||validDate(d);
 const dateTag=d=>d===undated?'<span>年份待核</span>':'<time datetime="'+esc(d)+'">'+esc(d.replaceAll('-','.'))+'</time>';
@@ -61,7 +61,7 @@ function drawCats(){
 const isLocal=e=>local.includes(e);
 function notify(msg){const n=$('#notice');n.textContent=msg;n.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>n.style.display='none',2300)}
 // Keep bundled evidence portable across root and project-path deployments.
-const bundled=/^\.\/(?:somad-trek-note\.html|evidence\/sheng-process\/(?:(?:01-oak-acid|02-milk|03-comments|04-article)\.png|notes\.html)|evidence\/cbce2025\/(?:booth\.jpg|discussion\.png)|evidence\/design\/sheng-(?:illustrator|reply)\.png|evidence\/pseudo-sue\/message\.png|evidence\/sheng\/notes\.html|evidence\/medisn\/(?:0[1-5]\.png|(?:origin|testimony)\.html))$/;
+const bundled=/^\.\/(?:somad-trek-note\.html|evidence\/somad\/S-[1-7]\.png|evidence\/sheng-process\/(?:(?:01-oak-acid|02-milk|03-comments|04-article)\.png|notes\.html)|evidence\/cbce2025\/(?:booth\.jpg|discussion\.png)|evidence\/design\/sheng-(?:illustrator|reply)\.png|evidence\/pseudo-sue\/message\.png|evidence\/sheng\/notes\.html|evidence\/medisn\/(?:0[1-5]\.png|(?:origin|testimony)\.html))$/;
 function sourceURL(url){return bundled.test(url)?new URL(url,document.baseURI).href:url}
 function validURL(url){try{return ['http:','https:'].includes(new URL(url).protocol)}catch{return false}}
 function validDate(s){if(!/^\d{4}(-\d{2}(-\d{2})?)?$/.test(s))return false;
@@ -276,7 +276,7 @@ function track(event=''){
 }
 async function start(){
  track();
- try{const res=await fetch('events.json?v=zui2',{cache:'no-cache'});data=await res.json();if(!data.every(check))throw Error()}catch{$('#rows').textContent='档案加载失败，请刷新页面。';return}
+ try{const res=await fetch('events.json?v=trek3',{cache:'no-cache'});data=await res.json();if(!data.every(check))throw Error()}catch{$('#rows').textContent='档案加载失败，请刷新页面。';return}
  try{local=JSON.parse(localStorage.getItem(key)||'[]').filter(e=>check(e)&&!data.some(b=>b.id===e.id&&(!e.revision||b.revision===e.revision)))}catch{notify('本机记录不可用')}
  try{
   const items=await InboxUI.request('archive',{signal:AbortSignal.timeout(4500)});
