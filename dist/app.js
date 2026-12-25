@@ -2,24 +2,30 @@
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
 const icons={
 search:'<circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/>',
-x:'<path d="m6 6 12 12M6 18 18 6"/>',plus:'<path d="M12 4v16M4 12h16"/>',
+x:'<path d="m6 6 12 12M6 18 18 6"/>',
 archive:'<rect x="3" y="3" width="18" height="5" rx="1"/><path d="M5 8v12h14V8m-9 5h4"/>',
 calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M8 14h1m3 0h1m3 0h1M8 17h1m3 0h1"/>',
 sort:'<path d="M4 6h11M4 11h8M4 16h5M18 5v15m-4-4 4 4 4-4"/>',
-pin:'<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0"/><circle cx="12" cy="10" r="2.6"/>',
-all:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
-factory:'<path d="M3 21V4h4l1 9 6-4v4l7-4v12ZM7 17h1m4 0h1m4 0h1"/>',
-cup:'<path d="M7 3h10v7a5 5 0 0 1-10 0ZM7 5H3q0 7 4 7m10-7h4q0 7-4 7M12 15v5m-4 1h8"/>',
-fest:'<path d="M3 3q9 5 18 0M5 5l1 6 5-4m2 0 5 4 1-6M5 15h13v6H5zM18 16h3v3h-3M9 15v6m5-6v6"/>',
-talk:'<path d="M21 11a9 8 0 0 1-9 8l-3-.4L4 21l1-5a9 8 0 1 1 16-5Z"/><path d="M8 11h.2M12 11h.2M16 11h.2" stroke-width="2.7"/>',
-deal:'<path d="m3 8 5-5 5 2 4-1 5 5-5 9-5 3-10-9ZM13 5l-5 5c2 2 4 1 6-1l5 5m-5 0 3 3m-6 0 3 3"/>',
-file:'<path d="M5 2h10l4 4v16H5ZM14 2v5h5M9 12h6m-6 4h6"/>',
+pen:'<path d="m4 16 12-12a2.83 2.83 0 0 1 4 4L8 20l-5 1zM14 6l4 4M13 21h8"/>',
+pushpin:'<path d="M8 3h8l-1 8 3.5 3.5V16h-13v-1.5L9 11zM12 16v6"/>',
+history:'<path d="M3 5v5h5M3 10a9 9 0 1 1 2 8M12 7v5l3 2"/>',
 link:'<path d="M9 15l6-6m-5-2 2-2a5 5 0 0 1 7 7l-2 2m-3 3-2 2a5 5 0 0 1-7-7l2-2"/>'
 };
 function icon(k){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'}
 $$('[data-icon]').forEach(i=>i.innerHTML=icon(i.dataset.icon));
 const types=['全部','厂牌动态','资本并购','节展活动','赛事奖项','圈内争议','行业标准'];
-const artwork=[0,2,4,1,0,3,5],catIcons=['all','factory','deal','fest','cup','talk','file'];
+// The artwork is editorial. Evidence still comes exclusively from the source records.
+const covers={
+ 'sheng-sabro-echo':'forest','dajiu-review-sample-resale':'parcel','somad-trek':'sail',
+ 'somad-10-label':'label','zuieniang-customs-hearing':'cargo','fangyuan-hunt-trait-art':'drawing',
+ 'zhile-dingdong':'bottles','sheng-process':'barrel','chengdu-medisn-2025':'spill',
+ 'infinitas-cbce-2025':'tent','tea-dispute':'tea','pseudo-sue-wechat-2024-11':'dinosaur',
+ 'dl-pack':'cans','wild-west-feifei-charity-sale':'candle','sheng-shancheng':'mic',
+ 'sheng-qixi-glass-illustration':'stars','zuieniang-luoyin-reviews':'review',
+ 'master-gao-mengfei':'gavel','boxing-independence':'boxing'
+};
+const topicCovers={厂牌动态:'factory',资本并购:'bottles',节展活动:'tent',赛事奖项:'cup',行业标准:'review'};
+const fallbackCovers=['review','tent','factory','bottles','cup','barrel'];
 const query=$('#query'),dlg=$('dialog'),inside=$('#inside'),key='hop-archive.v1';
 let data=[],local=[],type='全部',year='',brand='',asc=false,onlyLocal=false,toastTimer;
 const esc=s=>String(s??'').replace(/[<>&"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -35,28 +41,33 @@ const statusOf=e=>normalizeStatus(e.status)||'待回应';
 let cases=true;
 const section=()=>all().filter(e=>isCase(e)===cases);
 const isBase=e=>data.some(x=>x.id===e.id);
-const opening=$('.headline').innerHTML;
 function switchView(flag,clear=true){
  cases=flag;
  $('#home').classList.toggle('active',flag);
  $('#industry').classList.toggle('active',!flag);
- $('.headline').innerHTML=flag?opening:'<div class="over"><span></span>CHINA CRAFT BEER ARCHIVE</div><h1>中国精酿大事记</h1><p>厂牌变迁、赛事、节展与行业标准。</p>';
- $('.hero img').src=flag?'detective.webp':'beer.webp';
- $('.hero img').alt=flag?'手拿放大镜和档案的啤酒杯':'举着酒花旗的啤酒杯';
+ $('#home').setAttribute('aria-pressed',String(flag));
+ $('#industry').setAttribute('aria-pressed',String(!flag));
+ $('.headline h1').textContent=flag?'中国精酿争议录':'中国精酿大事记';
  $('aside h2').lastChild.textContent=flag?'起始年份':'年份索引';
  $('#brands').textContent=flag?'相关方索引':'厂牌索引';
- $('#add').innerHTML='<i>'+icon('plus')+'</i>'+(flag?'我要投稿':'记一笔');
+ $('#add').innerHTML='<i>'+icon('pen')+'</i>'+(flag?'我要投稿':'记一笔');
  document.title='酒花档案 · '+(flag?'中国精酿争议录':'中国精酿大事记');
  if(clear)reset()
 }
 function drawCats(){
  const list=cases?['全部',...statuses.filter(st=>section().some(e=>statusOf(e)===st))]:types.filter(t=>t!=='圈内争议');
- const cards={待回应:'search',已有回应:'talk',已有后续:'file',观点交锋:'fest'};
  const box=$('#categories');
  if(!list.includes(type))type='全部';
  if(box.dataset.items===list.join('|'))return;
  box.dataset.items=list.join('|');
- box.innerHTML=list.map(t=>'<button data-type="'+t+'"><i>'+icon(cards[t]||catIcons[types.indexOf(t)])+'</i>'+(t==='全部'&&cases?'全部争议':t)+'</button>').join('');
+ box.innerHTML=list.map(t=>'<button data-type="'+t+'">'+(t==='全部'&&cases?'<span>全部<span class="wide">争议</span></span>':t)+'</button>').join('');
+}
+function edition(records){
+ const links=new Set(records.flatMap(e=>e.sources.map(s=>s[1])));
+ const steps=records.reduce((n,e)=>n+(e.steps?.length||0),0);
+ const parts=cases?[[records.length,'份档案'],[steps,'条进展']]:[[records.length,'条大事记'],[new Set(records.flatMap(e=>e.brands)).size,'个相关方']];
+ parts.push([links.size,'个来源']);
+ $('#edition').innerHTML=parts.map(([n,unit])=>'<span><b>'+n+'</b> '+unit+'</span>').join('');
 }
 const isLocal=e=>local.includes(e);
 function notify(msg){const n=$('#notice');n.textContent=msg;n.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>n.style.display='none',2300)}
@@ -70,12 +81,31 @@ function validDate(s){if(!/^\d{4}(-\d{2}(-\d{2})?)?$/.test(s))return false;
 function check(e){return e&&(!e.status||statuses.includes(statusOf(e)))&&(!e.steps||Array.isArray(e.steps)&&e.steps.every(x=>Array.isArray(x)&&x.length===5&&x.slice(0,4).every(v=>typeof v==='string')&&caseDate(x[0])&&Number.isInteger(x[4])&&e.sources?.[x[4]]))&&(!e.topic||typeof e.topic==='string')&&/^[a-z0-9-]+$/.test(e.id)&&typeof e.id==='string'&&typeof e.date==='string'&&(isCase(e)?caseDate(e.date):validDate(e.date))&&types.slice(1).includes(e.type)&&['title','summary','detail','place'].every(k=>typeof e[k]==='string')&&e.title.trim()&&e.summary.trim()&&Array.isArray(e.brands)&&e.brands.every(b=>typeof b==='string')&&Array.isArray(e.sources)&&e.sources.length&&e.sources.every(s=>Array.isArray(s)&&s.length===2&&s.every(v=>typeof v==='string')&&validURL(sourceURL(s[1])))}
 const pinned=e=>isCase(e)&&data.some(item=>item.id===e.id&&item.pinned===true);
 function meta(e){
- if(isCase(e))return '<div class="meta">'+(pinned(e)?'<span class="tag pinned">置顶</span>':'')+dateTag(e.date)+'<span class="tag t'+[3,0,1,4][statuses.indexOf(statusOf(e))]+'">'+statusOf(e)+'</span><span class="topic">'+esc(e.topic||'圈内争议')+'</span>'+(isLocal(e)?'<span class="private">本机</span>':'')+'</div>';
- const a=artwork[types.indexOf(e.type)];return '<div class="meta"><time datetime="'+esc(e.date)+'">'+esc(e.date.replaceAll('-','.'))+'</time><span class="tag t'+a+'">'+esc(e.type)+'</span>'+(e.place?'<span class="loc"><i>'+icon('pin')+'</i>'+esc(e.place)+'</span>':'')+(isLocal(e)?'<span class="private">本机</span>':'')+'</div>'}
+ const badge=pinned(e)?'<span class="pinned"><i>'+icon('pushpin')+'</i>置顶</span>':'';
+ const topic=isCase(e)?e.topic:e.place;
+ const label=isCase(e)?statusOf(e):e.type;
+ const state=isCase(e)?' state'+statuses.indexOf(label):'';
+ return '<div class="meta">'+badge+dateTag(e.date)+
+  '<span class="tag'+state+'">'+esc(label)+'</span>'+
+  (topic?'<span class="topic">'+esc(topic)+'</span>':'')+
+  (isLocal(e)?'<span class="private">本机</span>':'')+'</div>';
+}
+// Let a phrase wrap internally only when it is wider than its column.
+function headline(title){
+ return (title.match(/[^：，？｜」]+[：，？｜」]?|[：，？｜」]/gu)||[]).map(part=>
+  part.length<=16?'<span class="phrase">'+esc(part)+'</span>':esc(part)
+ ).join('');
+}
 function eventHtml(e){
- const art=Number.isInteger(e.art)&&e.art>=0&&e.art<6?e.art:artwork[types.indexOf(e.type)];
- const info=isCase(e)?'<div class="trail"><i>'+icon('calendar')+'</i>'+(e.steps?.length?e.steps.length+' 条进展　·　':'')+e.sources.length+' 个来源'+(e.steps?.length&&e.steps.at(-1)[0]!==undated?'　·　记录至 '+esc(e.steps.at(-1)[0].replaceAll('-','.')):'')+'</div>':'';
- return '<article class="row"><div class="text">'+meta(e)+'<h2><a href="#event/'+e.id+'">'+esc(e.title)+'</a></h2><p>'+esc(e.summary)+'</p>'+info+'</div><div aria-hidden="true" class="poster" style="--x:'+(art%2*100)+'%;--y:'+Math.floor(art/2)*50+'%"></div></article>'
+ const cover=(Object.hasOwn(covers,e.id)&&covers[e.id])||topicCovers[e.type]||
+  (Number.isInteger(e.art)&&fallbackCovers[e.art])||'factory';
+ const latest=e.steps?.at(-1)?.[0];
+ const info=isCase(e)?'<div class="trail">'+
+  (e.steps?.length?'<span><i>'+icon('history')+'</i>'+e.steps.length+' 条进展</span>':'')+
+  '<span><i>'+icon('link')+'</i>'+e.sources.length+' 个来源</span>'+
+  (latest&&latest!==undated?'<span>更新至 '+esc(latest.replaceAll('-','.'))+'</span>':'')+'</div>':'';
+ return '<article class="row"><div class="text">'+meta(e)+'<h2><a href="#event/'+e.id+'">'+headline(e.title)+'</a></h2><p>'+esc(e.summary)+'</p>'+info+'</div>'+
+  '<div class="poster"><img src="prints/'+cover+'.webp" width="390" height="260" loading="lazy" alt=""></div></article>'
 }
 function filtersOff(){query.value='';type='全部';brand='';year='';onlyLocal=false}
 function reset(){filtersOff();render();$('#categories').scrollLeft=0;$('#years').scrollLeft=0}
@@ -83,7 +113,9 @@ function setBrand(s){dismiss();filtersOff();brand=s;render();$('.tools').scrollI
 function render(){
  drawCats();
  const kw=simplify(query.value.trim());
- const items=section().filter(e=>(!onlyLocal||isLocal(e))&&(!brand||e.brands.includes(brand))&&(type==='全部'||(cases?statusOf(e):e.type)===type)&&(!kw||simplify([e.date,e.type,e.place,e.title,e.summary,e.detail,e.reminder,e.sourceNote?.title,e.sourceNote?.text,e.topic,e.status,isCase(e)?statusOf(e):undefined,...(e.steps||[]).flatMap(step=>step.slice(0,4)),...e.sources.map(src=>src[0]),...e.brands].join(' ')).includes(kw))).sort((a,b)=>Number(pinned(b))-Number(pinned(a))||Number(b.date===undated)-Number(a.date===undated)||(asc?1:-1)*a.date.localeCompare(b.date));
+ const records=section();
+ edition(records);
+ const items=records.filter(e=>(!onlyLocal||isLocal(e))&&(!brand||e.brands.includes(brand))&&(type==='全部'||(cases?statusOf(e):e.type)===type)&&(!kw||simplify([e.date,e.type,e.place,e.title,e.summary,e.detail,e.reminder,e.sourceNote?.title,e.sourceNote?.text,e.topic,e.status,isCase(e)?statusOf(e):undefined,...(e.steps||[]).flatMap(step=>step.slice(0,4)),...e.sources.map(src=>src[0]),...e.brands].join(' ')).includes(kw))).sort((a,b)=>Number(pinned(b))-Number(pinned(a))||Number(b.date===undated)-Number(a.date===undated)||(asc?1:-1)*a.date.localeCompare(b.date));
  const years=[...new Set(items.map(yearOf))].sort((a,b)=>
   Number(a===undated)-Number(b===undated)||(asc?a-b:b-a));
  if(!years.includes(year))year='';
@@ -103,8 +135,8 @@ $('#sort').onclick=()=>{asc=!asc;render();if(innerWidth<=760)notify(asc?'最早�
 $('#home').onclick=()=>{switchView(true);window.scrollTo(0,0)};
 $('#industry').onclick=()=>{switchView(false);window.scrollTo(0,0)};
 query.oninput=()=>{year='';render()};
-function focusSearch(){$('#searchbar').classList.add('show');query.focus()}
-$('#msearch').onclick=()=>{if($('#searchbar').classList.contains('show')){$('#searchbar').classList.remove('show');query.value='';render()}else focusSearch()};
+function focusSearch(){$('#msearch').setAttribute('aria-expanded','true');$('#searchbar').classList.add('show');query.focus()}
+$('#msearch').onclick=()=>{if($('#searchbar').classList.contains('show')){$('#searchbar').classList.remove('show');$('#msearch').setAttribute('aria-expanded','false');query.value='';render()}else focusSearch()};
 document.addEventListener('keydown',e=>{if(e.key==='/'&&!dlg.open&&e.target!==query){e.preventDefault();focusSearch()}});
 function show(html){inside.innerHTML=html;if(!dlg.open)dlg.showModal();dlg.scrollTop=0;$('.close').focus({preventScroll:true})}
 function removeHash(){if(location.hash.startsWith('#event/'))history.replaceState(null,'',location.pathname+location.search)}
@@ -113,7 +145,7 @@ $('.close').onclick=dismiss;dlg.oncancel=e=>{e.preventDefault();dismiss()};
 dlg.onclick=e=>{if(e.target===dlg){let r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dismiss()}};
 function sourceLink([name,url],number){
  url=sourceURL(url);
- return '<a class="source" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer"><i>'+icon('link')+'</i><span><u>['+number+'] '+esc(name)+'</u><small>'+esc(new URL(url).hostname)+' ↗</small></span></a>'
+ return '<a class="source" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer"><i>'+icon('link')+'</i><span><u>['+number+'] '+esc(name)+'</u><small>'+(new URL(url).origin===location.origin?'站内存档':esc(new URL(url).hostname))+' ↗</small></span></a>'
 }
 function evidenceHtml(e,date,kind,who,n){
  const base=data.find(item=>item.id===e.id);
@@ -177,17 +209,24 @@ function route(){
  const noteIndex=e.sources.findIndex(src=>src[1]===note?.url);
  if(noteIndex>=0)refs.add(noteIndex);
  const remaining=e.sources.filter((s,i)=>!refs.has(i));
- const share='<button id="copy" class="secondary"><i>'+icon('link')+'</i>复制事件链接</button>';
- show(meta(e)+'<h2 id="modalTitle">'+esc(e.title)+'</h2><p>'+esc(e.summary)+'</p>'+
+ const jump=isCase(e)&&e.steps?.length?'<button id="jump" aria-label="跳到事件时间线" aria-controls="timeline"><i>'+icon('history')+'</i>时间线</button>':'';
+ const share=isLocal(e)?'':'<button id="copy"><i>'+icon('link')+'</i>复制链接</button>';
+ const toolbar='<div class="reader">'+(jump||'<span>'+(isCase(e)?'争议档案':'行业大事记')+'</span>')+share+'</div>';
+ show(toolbar+meta(e)+'<h2 id="modalTitle">'+headline(e.title)+'</h2><p>'+esc(e.summary)+'</p>'+
  (isCase(e)?caseView(e):'<p>'+esc(e.detail)+'</p>')+
  (noteIndex>=0?'<section class="outcome"><b>'+esc(note.title)+'</b><p>'+esc(note.text)+'</p>'+sourceLink(e.sources[noteIndex],noteIndex+1)+'</section>':'')+
  (remaining.length?'<h3>资料来源</h3>'+remaining.map(src=>sourceLink(src,e.sources.indexOf(src)+1)).join(''):'')+
  (e.brands.length?'<h3>'+(isCase(e)?'相关方':'相关厂牌')+'</h3><div class="sub">'+e.brands.map(b=>'<button>'+esc(b)+'</button>').join('')+'</div>':'')+
- '<div class="actions">'+(isLocal(e)?'<button id="edit" class="primary">编辑记录</button><button id="delete" class="secondary">'+(isBase(e)?'恢复原版':'删除')+'</button><span class="hint">改动仅存本机</span>':share)+'</div>');
+ (isLocal(e)?'<div class="actions"><button id="edit" class="primary">编辑记录</button><button id="delete" class="secondary">'+(isBase(e)?'恢复原版':'删除')+'</button><span class="hint">改动仅存本机</span></div>':''));
+ if($('#jump'))$('#jump').onclick=()=>{
+  const header=$('.caseTitle');
+  header.scrollIntoView({block:'start'});
+  ($('#timeline-order')||$('#append')).focus({preventScroll:true});
+ };
  setupTimeline();
  if($('#append'))$('#append').onclick=()=>isBase(e)?InboxUI.compose(data,e,show,route,()=>caseEditor(e,true)):caseEditor(e,true);
  $$('.sub button').forEach(b=>b.onclick=()=>setBrand(b.textContent));
- if($('#copy'))$('#copy').onclick=async ev=>{const btn=ev.currentTarget;try{await navigator.clipboard.writeText(location.href);btn.textContent='链接已复制'}catch{btn.outerHTML='<input aria-label="复制链接" readonly value="'+esc(location.href)+'">';$('.actions input').select()}};
+ if($('#copy'))$('#copy').onclick=async ev=>{const btn=ev.currentTarget;try{await navigator.clipboard.writeText(location.href);btn.textContent='链接已复制'}catch{btn.outerHTML='<input aria-label="复制链接" readonly value="'+esc(location.href)+'">';$('.reader input').select()}};
  if($('#edit'))$('#edit').onclick=()=>isCase(e)?caseEditor(e):edit(e);
  if($('#delete'))$('#delete').onclick=()=>{if(confirm(isBase(e)?'移除本机改动，恢复站内原版？':'从本机删除这条记录？')&&save(local.filter(x=>x!==e))){dismiss();reset();notify(isBase(e)?'已恢复站内原版':'已删除记录')}}
 }
@@ -200,7 +239,7 @@ $('#brands').onclick=()=>{
  $$('.index button').forEach((b,i)=>b.onclick=()=>setBrand(names[i][0]))
 };
 $('#about').onclick=()=>{
- show('<h2 id="modalTitle">关于酒花档案</h2><p>把散落在声明、报道和判决里的精酿圈争议按时间串起来。缺少发生年份的档案标为「年份待核」，按材料顺序展示。首页日期取争议起始时间，时间线里也收录更早的背景。插画只用来区分主题。</p><h3>如何读档案</h3><p>每条进展都标出信息来源。「待回应」表示尚未收录当事方回应，「已有回应」表示已记录相关答复。「已有后续」包括开庭、判决、和解等进展，案件是否结束请看时间线。「观点交锋」记录各方对同一问题的不同看法。公开指控代表提出者的说法。</p><h3>访问统计</h3><p>本站统计页面加载和公开档案打开次数，使用每日更换的随机标识估算访客数。启用浏览器的「请勿跟踪」或全球隐私控制可退出统计。</p><h3>如何补充</h3><p>点「我要投稿」或在公开档案中点「补充进展」，提交给站长审核。选择本机编辑器则仅保存在当前浏览器。请在清除浏览器数据前导出备份。公开分享前请隐去无关个人信息。</p><div class="actions"><button id="goManage" class="secondary">管理本机记录</button></div>');
+ show('<h2 id="modalTitle">关于酒花档案</h2><img class="mascot" src="detective.webp" alt=""><p>把散落在声明、报道和判决里的精酿圈争议按时间串起来。缺少发生年份的档案标为「年份待核」，按材料顺序展示。首页日期取争议起始时间，时间线里也收录更早的背景。列表插画只用于区分主题，原始材料见各条进展下的截图和来源。</p><h3>如何读档案</h3><p>每条进展都标出信息来源。「待回应」表示尚未收录当事方回应，「已有回应」表示已记录相关答复。「已有后续」包括开庭、判决、和解等进展，案件是否结束请看时间线。「观点交锋」记录各方对同一问题的不同看法。公开指控代表提出者的说法。</p><h3>访问统计</h3><p>本站统计页面加载和公开档案打开次数，使用每日更换的随机标识估算访客数。启用浏览器的「请勿跟踪」或全球隐私控制可退出统计。</p><h3>如何补充</h3><p>点「我要投稿」或在公开档案中点「补充进展」，提交给站长审核。选择本机编辑器则仅保存在当前浏览器。请在清除浏览器数据前导出备份。公开分享前请隐去无关个人信息。</p><div class="actions"><button id="goManage" class="secondary">管理本机记录</button></div>');
  $('#goManage').onclick=manage
 };
 function save(list){try{localStorage.setItem(key,JSON.stringify(list));local=list;return true}catch{alert('本机储存空间不足或浏览器禁用了本地存储，记录未保存。');return false}}

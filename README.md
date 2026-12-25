@@ -32,8 +32,9 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
 | dist/evidence/meixi/ | 美西纪念义卖商品页、群聊打码截图和投稿回忆 |
 | dist/evidence/design/ | 方圆五组图鉴对照和山乘七夕海报争议的两张脱敏截图 |
 | dist/evidence/sheng/ | 山乘首发酒评连续截图 3 张、Untappd 打卡配图 8 张与供稿说明 |
-| dist/detective.webp、dist/beer.webp | 争议首页、行业页的横幅插画 |
-| dist/posters.webp、dist/hop.svg | 六张缩略图组成的精灵图和酒花标志 |
+| dist/prints/、dist/hop.svg | 刊头、列表版画和酒花标志。列表配图按事件编号匹配，与证据截图分开 |
+| dist/titles.woff、dist/titles-LICENSE.txt | 本地标题字体 Noto Serif CJK SC Bold 子集与授权说明。新增标题缺少的字由系统字体补足 |
+| dist/detective.webp | 关于本站的侦探啤酒杯插画 |
 | CODEX.md | 产品定位、首轮任务、验收用例、数据格式 |
 | tools/check.mjs | 可选的离线数据校验工具，使用 Node.js 18 或以上版本 |
 
