@@ -1,4 +1,4 @@
-'use strict';
+import {InboxUI} from './inbox.js';
 const $=s=>document.querySelector(s);
 let password='',live=false,items=[],targets=[];
 const headers=()=>({Authorization:'Bearer '+encodeURIComponent(password)});

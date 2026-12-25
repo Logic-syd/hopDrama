@@ -1,7 +1,9 @@
-import {readFileSync} from 'node:fs';
+import {readFileSync,statSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
+import {bundled} from '../dist/markup.mjs';
+import {statuses,sourceTypes} from '../dist/catalog.mjs';
 
 const path=process.argv[2] ? resolve(process.argv[2]) : fileURLToPath(new URL('../dist/events.json', import.meta.url));
 const events=JSON.parse(readFileSync(path,'utf8'));
@@ -14,8 +16,10 @@ function date(v) {
   return Number.isFinite(Date.parse(full))&&new Date(full).toISOString().slice(0,10)===full;
 }
 function url(v){
-  if(/^\.\/(?:somad-trek-note\.html|evidence\/somad\/S-[1-7]\.png|evidence\/sheng-process\/(?:(?:01-oak-acid|02-milk|03-comments|04-article)\.png|notes\.html)|evidence\/cbce2025\/(?:booth\.jpg|discussion\.png)|evidence\/meixi\/(?:(?:sale|chat)\.png|notes\.html)|evidence\/design\/sheng-(?:illustrator|reply)\.png|evidence\/dajiu\/S-[1-6]\.png|evidence\/pseudo-sue\/message\.png|evidence\/sheng\/notes\.html|evidence\/medisn\/(?:0[1-5]\.png|(?:origin|testimony)\.html))$/.test(v)){
-    return readFileSync(new URL('../dist/'+v,import.meta.url)).length>0
+  if(bundled.test(v)){
+    const file=new URL('../dist/'+v,import.meta.url);
+    const contents=readFileSync(file);
+    return file.hash?contents.includes('id="'+file.hash.slice(1)+'"'):contents.length>0;
   }
   try{return text(v)&&['https:','http:'].includes(new URL(v).protocol)}catch{return false}
 }
@@ -29,10 +33,18 @@ for(const [i,e] of events.entries()){
   ok(text(e.title)&&text(e.summary)&&typeof e.detail==='string'&&typeof e.place==='string','检查标题、摘要、详情与地点');
   ok(Array.isArray(e.brands)&&e.brands.every(text),'相关方需为字符串数组');
   ok(Array.isArray(e.sources)&&e.sources.length&&e.sources.every(s=>Array.isArray(s)&&s.length===2&&text(s[0])&&url(s[1])),'来源名称或网址无效');
+  if(!process.argv[2]||e.sourceTypes!==undefined){
+    ok(Array.isArray(e.sourceTypes)&&e.sourceTypes.length===e.sources.length&&
+      e.sourceTypes.every(type=>sourceTypes.includes(type)),'来源类别必须与来源逐条对应');
+  }
+  if(e.corrections!==undefined){
+    ok(Array.isArray(e.corrections)&&e.corrections.every(note=>note?.date?.length===10&&date(note.date)&&
+      text(note.change)&&text(note.basis)),'勘误需有完整日期、修改内容和依据');
+  }
   ok(e.art===undefined||(Number.isInteger(e.art)&&e.art>=0&&e.art<=5),'插画编号无效');
   if(e.type!=='圈内争议')continue;
   cases++;
-  ok(['待回应','已有回应','已有后续','观点交锋'].includes(e.status),'请检查争议状态');
+  ok(statuses.includes(e.status),'请检查争议状态');
   ok(e.topic===undefined||typeof e.topic==='string','议题应为文字');
   ok(Array.isArray(e.steps)&&e.steps.length,'争议缺少时间线');
   let previous='';
@@ -43,6 +55,26 @@ for(const [i,e] of events.entries()){
     if(s[0]!=='年份待核')previous=s[0];
     ok(Number.isInteger(s[4])&&s[4]>=0&&s[4]<e.sources.length,at+'来源索引越界');
     steps++;
+  }
+  if(e.evidence){
+    const dir=e.evidenceDir??'somad';
+    ok(/^[a-z0-9-]+$/.test(dir)&&Array.isArray(e.evidence),'配图目录或列表无效');
+    const matched=new Set();
+    for(const group of e.evidence){
+      const nodes=e.steps.filter(([date,kind,who])=>date===group.date&&kind===group.kind&&(!group.who||who===group.who));
+      ok(nodes.length===1&&!matched.has(nodes[0]),'配图需要唯一对应的时间线节点');
+      matched.add(nodes[0]);
+      ok(text(group.credit)&&Array.isArray(group.images)&&group.images.length,'配图缺少出处或图片');
+      if(!process.argv[2]||group.sizes){
+        ok(group.sizes?.length===group.images.length&&group.sizes.every(size=>
+          Array.isArray(size)&&size.length===2&&size.every(v=>Number.isInteger(v)&&v>0)),'请逐张填写图片宽高');
+      }
+      for(const [name,caption,ref] of group.images){
+        ok(/^[a-z0-9_.-]+\.(?:png|webp|jpe?g)$/i.test(name)&&text(caption),'图片文件名或图注无效');
+        ok(statSync(new URL('../dist/evidence/'+dir+'/'+name,import.meta.url),{throwIfNoEntry:false})?.size,'找不到图片 '+name);
+        ok(ref===undefined||Number.isInteger(ref)&&e.sources[ref],'图注的来源索引越界');
+      }
+    }
   }
   e.sources.forEach(s=>links.add(s[1]));
 }

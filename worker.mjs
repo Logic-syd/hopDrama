@@ -1,12 +1,12 @@
 import { DurableObject } from 'cloudflare:workers';
 import events from './dist/events.json';
+import {statuses,normalizeStatus,reviewTypes} from './dist/catalog.mjs';
 
 const headers = {'Cache-Control':'private, no-store', 'X-Content-Type-Options':'nosniff'};
 const json = (body,status=200) => Response.json(body,{status,headers});
 function requireThat(ok,message='材料格式有误，请检查后再试。',status=400){
   if(!ok) throw json({error:message},status);
 }
-const statuses=['待回应','已有回应','已有后续','观点交锋'];
 const publicIds=new Set(events.map(e=>e.id));
 const dayNumber=()=>Math.floor((Date.now()+8*3600000)/86400000);
 const baseIds=new Set(events.filter(e=>e.type==='圈内争议').map(e=>e.id));
@@ -27,7 +27,7 @@ function entry(form){
     requireThat(link && ['http:','https:'].includes(link.protocol) && !link.username && !link.password,'请填写公开的 HTTP(S) 原文链接。');
   }
   const value=field('status',10)||'待回应';
-  const status=['已和解','已有判决','已开庭'].includes(value)?'已有后续':value;
+  const status=normalizeStatus(value);
   requireThat(statuses.includes(status));
   const target=field('target',160);
   requireThat(!target||/^[a-z0-9-]+$/.test(target));
@@ -194,7 +194,28 @@ export class Inbox extends DurableObject {
         const photos=[...new Set(form.getAll('keep').map(Number))];
         requireThat(photos.every(n=>Number.isInteger(n)&&n>=0&&n<row.count));
         requireThat(item.url||photos.length,'请保留来源链接或至少一张可公开的截图。');
-        this.sql.exec('UPDATE notes SET published=? WHERE id=?',JSON.stringify({...item,id,photos}),id);
+        // Only a moderator can label a source or publish a correction. Don't retain
+        // earlier text, links or images that may have been removed for privacy.
+        const old=JSON.parse(row.published||'null');
+        const sourceType=form.get('sourceType')||old?.sourceType||'读者投稿';
+        requireThat(reviewTypes.includes(sourceType),'请重新选择来源类别。');
+        const correction=form.get('correction')??'';
+        requireThat(typeof correction==='string' && correction.length<=240,'勘误说明最多 240 字。');
+        const published={...item,id,photos,sourceType};
+        if(old){
+          const fields={date:'发生时间',url:'来源链接',target:'所属档案',title:'标题',brands:'相关方',
+            text:'事件经过',source:'材料来源',status:'状态',photos:'公开配图',sourceType:'来源类别'};
+          const before={sourceType:'读者投稿',...old};
+          const changed=Object.keys(fields).filter(key=>JSON.stringify(before[key])!==JSON.stringify(published[key]));
+          const edits=old.corrections||[];
+          if(changed.length||correction.trim()){
+            edits.push({date:new Date(dayNumber()*86400000).toISOString().slice(0,10),
+              change:changed.length?'修订读者稿件的'+changed.map(key=>fields[key]).join('、')+'。':'补充读者稿件说明。',
+              basis:correction.trim()||'站长重新审核后更新了已发布的稿件。'});
+          }
+          if(edits.length)published.corrections=edits;
+        }
+        this.sql.exec('UPDATE notes SET published=? WHERE id=?',JSON.stringify(published),id);
       }
       return json({ok:true});
     }

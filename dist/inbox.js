@@ -1,8 +1,7 @@
-'use strict';
-const InboxUI=(()=>{
+import {statuses,normalizeStatus,reviewTypes} from './catalog.mjs';
+
+export const InboxUI=(()=>{
  const escape=s=>String(s??'').replace(/[<>&"']/g,c=>'&#'+c.charCodeAt(0)+';');
- const statuses=['待回应','已有回应','已有后续','观点交锋'];
- const normalizeStatus=value=>['已和解','已有判决','已开庭'].includes(value)?'已有后续':value;
  function fields(events,item={},review=false){
   const options=events.filter(e=>e.type==='圈内争议'&&e.id!=='reader-'+item.id).map(e=>
    '<option value="'+escape(e.id)+'" '+(e.id===item.target?'selected':'')+'>'+escape(e.title)+'</option>').join('');
@@ -13,7 +12,11 @@ const InboxUI=(()=>{
    '<label>事件经过<textarea required name="text" maxlength="3000" rows="5" placeholder="谁提出了什么？有哪些回应？请区分亲历、转述和猜测。">'+escape(item.text)+'</textarea></label>'+
    '<label>材料来源<input required name="source" maxlength="100" placeholder="如厂牌公告、酒友亲历、小红书截图" value="'+escape(item.source)+'"></label>'+
    '<label>公开原文链接（有截图可留空）<input type="url" name="url" maxlength="1500" placeholder="https://…" value="'+escape(item.url)+'"></label>'+
-   (review?'<label>新档案状态（补充进展保留原状态）<select name="status">'+statuses.map(s=>'<option '+(s===normalizeStatus(item.status)?'selected':'')+'>'+s+'</option>').join('')+'</select></label>':'');
+   (review?'<label>来源类别<select name="sourceType">'+['读者投稿',...reviewTypes.filter(type=>type!=='读者投稿')].map(type=>
+     '<option '+(type===item.sourceType?'selected':'')+'>'+type+'</option>').join('')+'</select></label>'+
+    '<span class="hint">按读者能看到的材料分类。原文没核实或只有转述时，请保留「读者投稿」。</span>'+
+    (item.live?'<label>公开勘误说明（选填）<textarea name="correction" maxlength="240" rows="2" placeholder="写清改了什么、依据是什么。避免复述个人隐私。"></textarea></label>':'')+
+    '<label>新档案状态（补充进展保留原状态）<select name="status">'+statuses.map(s=>'<option '+(s===normalizeStatus(item.status)?'selected':'')+'>'+s+'</option>').join('')+'</select></label>':'');
  }
  async function request(path,options={}){
   const res=await fetch('./api/'+path,{cache:'no-store',...options});
@@ -106,6 +109,9 @@ const InboxUI=(()=>{
      status:normalizeStatus(item.status),topic:'读者投稿',detail:'以下为读者提供的材料，已由站长审核。',sources:[source],steps:[step]};
     events.push(entry);
    }
+   if(!entry.sourceTypes)entry.sourceTypes=Array(step[4]).fill('材料整理');
+   entry.sourceTypes.push(reviewTypes.includes(item.sourceType)?item.sourceType:'读者投稿');
+   if(item.corrections?.length)(entry.corrections??=[]).push(...item.corrections);
    if(photos.length)(entry.readerPhotos??=[]).push({index:step[4],photos});
   }
  }

@@ -7,14 +7,15 @@
 <meta name="description" content="追溯中国精酿圈的争议，对照各方声明、媒体报道与公开结果。">
 <link rel="icon" href="hop.svg?v=ink">
 <link rel="preload" href="titles.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="main.css?v=press1">
-<script defer src="inbox.js?v=status4"></script>
-<script defer src="app.js?v=press1"></script>
+<link rel="stylesheet" href="main.css?v=read1">
+<link rel="stylesheet" href="reader.css?v=read1">
+<script type="module" src="app.js?v=read1"></script>
 </head>
 <body>
+<div id="archive">
 <header><div class="wrap top">
 <a class="logo" href="./"><img src="hop.svg?v=ink" width="36" height="42" alt="">酒花档案</a>
-<nav aria-label="主导航"><button class="active" aria-pressed="true" id="home">争议档案</button><button id="brands" aria-haspopup="dialog">相关方索引</button><button id="industry" aria-pressed="false">行业大事记</button></nav>
+<nav aria-label="主导航"><button class="active" aria-pressed="true" id="home">争议档案</button><button id="brands" aria-haspopup="dialog">相关方索引</button><button id="industry" aria-pressed="false">行业大事记</button><a href="#reading" id="reading">阅读记录</a></nav>
 <label id="searchbar"><i data-icon="search"></i><input id="query" type="search" aria-label="搜索事件、厂牌或酒名" placeholder="搜事件、厂牌、酒名"><kbd>/</kbd></label>
 <button class="mini" id="msearch" aria-label="搜索" aria-expanded="false" aria-controls="searchbar"><i data-icon="search"></i></button>
 <button class="primary" id="add"><i data-icon="pen"></i>我要投稿</button>
@@ -29,7 +30,10 @@
 </section>
 <div class="tools">
 <div id="categories" role="group" aria-label="筛选档案"></div>
-<button id="sort"><i data-icon="sort"></i><span>最新在前</span></button>
+<div class="sorts" role="group" aria-label="排序">
+<button id="recent" aria-pressed="false"><i data-icon="history"></i>最近更新</button>
+<button id="sort"><i data-icon="sort"></i><span>起始时间</span></button>
+</div>
 </div>
 <div class="layout">
 <aside><div class="sticky"><h2><i data-icon="calendar"></i>起始年份</h2><div id="years" role="group" aria-label="按年份筛选"></div></div></aside>
@@ -39,7 +43,25 @@
 </div>
 </div>
 </main>
-<footer class="wrap"><span>酒花档案 · 中国精酿争议录</span><a href="./admin.html">站长后台</a><button id="manage"><i data-icon="archive"></i>管理本机记录</button><button id="about">关于本站</button><a href="#">回到顶部 ↑</a></footer>
+</div>
+<main id="page" hidden></main>
+<footer class="wrap"><span>酒花档案 · 中国精酿争议录</span><a href="./admin.html">站长后台</a><button id="manage"><i data-icon="archive"></i>管理本机记录</button><a href="#corrections">勘误记录</a><button id="about">关于本站</button><button id="toTop">回到顶部 ↑</button></footer>
 <dialog aria-labelledby="modalTitle"><button class="mini close" aria-label="关闭"><i data-icon="x"></i></button><div id="inside"></div></dialog>
+<dialog id="viewer" aria-label="查看档案配图">
+ <div class="viewer-top">
+  <button data-action="close" aria-label="关闭看图"><i data-icon="x"></i></button>
+  <span class="viewer-page" aria-live="polite"></span>
+  <a class="original" target="_blank" rel="noopener noreferrer">原图 ↗</a>
+ </div>
+ <div class="stage"><div role="status"></div><img alt="" draggable="false"></div>
+ <div class="viewer-info"><b class="viewer-context"></b><span class="viewer-caption"></span></div>
+ <div class="viewer-tools">
+  <button data-action="prev" aria-label="上一张"><i data-icon="left"></i></button>
+  <button data-action="out" aria-label="缩小"><i data-icon="minus"></i></button>
+  <button data-action="fit">适宽</button>
+  <button data-action="in" aria-label="放大"><i data-icon="plus"></i></button>
+  <button data-action="next" aria-label="下一张"><i data-icon="right"></i></button>
+ </div>
+</dialog>
 <div id="notice" role="status"></div>
 </body></html>
